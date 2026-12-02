@@ -1,0 +1,54 @@
+# Lancement : DEMO_PASSWORD=Demo2026 docker compose up -d   puis http://localhost:3000
+services:
+  app:
+    image: ${DOCKERHUB_USERNAME:-brahimedz3}/restaurant:${APP_TAG:-latest}
+    build: .
+    ports: ['${APP_PORT:-3000}:3000']
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-restaurant}:${POSTGRES_PASSWORD:-restaurant}@db:5432/${POSTGRES_DB:-restaurant}
+      JWT_SECRET: ${JWT_SECRET:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-restaurant}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-restaurant}
+      POSTGRES_DB: ${POSTGRES_DB:-restaurant}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER}']
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backup:
+    image: postgres:16-alpine
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-restaurant}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-restaurant}
+      PGDATABASE: ${POSTGRES_DB:-restaurant}
+    volumes: [backups:/backups]
+    # Même logique que scripts/backup-loop.sh, intégrée ici pour fonctionner sans cloner le dépôt
+    entrypoint:
+      - sh
+      - -c
+      - |
+        until pg_isready -q; do sleep 2; done
+        while true; do
+          pg_dump -Fc -f /backups/restaurant_$$(date +%F_%H%M).dump && echo '[backup] OK'
+          find /backups -name '*.dump' -mtime +7 -delete
+          sleep 86400
+        done
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  backups:

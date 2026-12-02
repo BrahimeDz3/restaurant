@@ -1,0 +1,30 @@
+// Schéma de la base. Chaque modification passe par une migration versionnée :
+//   npx prisma migrate dev --name <description>
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  GERANT
+  ACHATS
+  CHEF
+  CAISSIER
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  nom          String
+  passwordHash String
+  role         Role
+  actif        Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

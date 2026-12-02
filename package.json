@@ -1,0 +1,33 @@
+{
+  "name": "restaurant",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Application web de gestion d'un restaurant — mini-projet DevOps (thème 18)",
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "prisma": {
+    "schema": "api/prisma/schema.prisma",
+    "seed": "node api/prisma/seed.js"
+  },
+  "scripts": {
+    "dev:api": "npm run dev -w api",
+    "dev:web": "npm run dev -w web",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "npm test -w api",
+    "build": "npm run build -w web",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "node api/prisma/seed.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-react": "^7.37.2",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "prisma": "^5.22.0"
+  }
+}

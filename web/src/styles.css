@@ -1,0 +1,124 @@
+:root {
+  --ink: #1e2b2f;
+  --page: #f5f7f4;
+  --paper: #ffffff;
+  --line: #d9dfda;
+  --herb: #2e6b4e;
+  --saffron: #d9a21b;
+  --error: #b3261e;
+  font-family: 'Avenir Next', 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+h1,
+h2 {
+  margin: 0 0 0.25rem;
+  letter-spacing: -0.01em;
+}
+.sub {
+  margin: 0 0 1.5rem;
+  color: #55636a;
+}
+
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+/* La carte de connexion reprend un bon de commande de cuisine : bord perforé en haut. */
+.ticket {
+  width: min(100%, 360px);
+  background: var(--paper);
+  padding: 2rem 1.75rem 1.75rem;
+  border: 1px solid var(--line);
+  border-top: 3px dashed var(--saffron);
+  display: grid;
+  gap: 1rem;
+}
+label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+input {
+  font: inherit;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+input:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--saffron);
+  outline-offset: 2px;
+}
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--herb);
+  color: #fff;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+button.ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.error {
+  color: var(--error);
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.shell header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.shell header .who {
+  margin-left: auto;
+  color: #55636a;
+}
+.content {
+  max-width: 720px;
+  padding: 2rem 1.5rem;
+}
+.ecrans {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.ecrans li {
+  background: var(--paper);
+  border-left: 3px solid var(--herb);
+  padding: 0.75rem 1rem;
+}
+.status {
+  margin-top: 2rem;
+  font-size: 0.9rem;
+}
+.status.up {
+  color: var(--herb);
+}
+.status.down {
+  color: var(--error);
+}

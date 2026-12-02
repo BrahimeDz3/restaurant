@@ -1,0 +1,71 @@
+openapi: 3.0.3
+info:
+  title: API Restaurant
+  version: 0.1.0
+  description: |
+    API de gestion d'un restaurant (mini-projet DevOps, thème 18).
+    Authentification : `POST /api/auth/login`, puis bouton **Authorize** avec le jeton reçu.
+    Rôles : ADMIN, GERANT, ACHATS, CHEF, CAISSIER.
+servers:
+  - url: /
+tags:
+  - name: Exploitation
+  - name: Auth
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Erreur:
+      type: object
+      properties:
+        error: { type: string }
+        details:
+          type: array
+          items:
+            type: object
+            properties: { champ: { type: string }, message: { type: string } }
+paths:
+  /health:
+    get:
+      tags: [Exploitation]
+      summary: Contrôle de santé (application + base)
+      responses:
+        '200':
+          description: Application et base disponibles
+          content:
+            application/json:
+              example: { status: ok, db: up, version: a1b2c3d }
+        '503': { description: Base de données indisponible }
+  /metrics:
+    get:
+      tags: [Exploitation]
+      summary: Indicateurs au format Prometheus
+      responses: { '200': { description: Métriques texte } }
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Connexion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: gerant@demo.dz }
+                password: { type: string, example: Demo2026 }
+      responses:
+        '200': { description: Jeton JWT et profil }
+        '400':
+          description: Données invalides
+          content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } }
+        '401': { description: Identifiants incorrects }
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Profil de l'utilisateur connecté
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Profil }
+        '401': { description: Non authentifié }

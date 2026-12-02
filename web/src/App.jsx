@@ -1,0 +1,126 @@
+import { useEffect, useState } from 'react';
+import { api } from './api.js';
+
+const ROLES = {
+  ADMIN: 'Administrateur',
+  GERANT: 'Gérant',
+  ACHATS: 'Achats et stock',
+  CHEF: 'Chef de cuisine',
+  CAISSIER: 'Caisse',
+};
+
+// Écrans prévus par rôle : chaque membre branche ici les pages de son module.
+const ECRANS = {
+  ADMIN: ['Comptes', 'Paramètres', 'Tableau de bord'],
+  GERANT: ['Tableau de bord', 'Validation des achats', 'Remises', 'Statistiques'],
+  ACHATS: ['Fournisseurs', 'Bons de commande', 'Réceptions', 'Stock'],
+  CHEF: ['Fiches recettes', 'Carte', 'Pertes'],
+  CAISSIER: ['Nouvelle commande', 'Encaissements', 'Clôture de caisse'],
+};
+
+function Login({ onLogin }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      onLogin(
+        await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="login">
+      <form className="ticket" onSubmit={submit}>
+        <h1>Restaurant</h1>
+        <p className="sub">Connectez-vous avec le compte de votre poste.</p>
+        <label>
+          E-mail
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoFocus
+          />
+        </label>
+        <label>
+          Mot de passe
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </label>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={loading}>
+          {loading ? 'Connexion…' : 'Se connecter'}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function Accueil({ session, onLogout }) {
+  const [health, setHealth] = useState(null);
+  useEffect(() => {
+    api('/health')
+      .then(setHealth)
+      .catch(() => setHealth({ status: 'down' }));
+  }, []);
+  const { user } = session;
+
+  return (
+    <div className="shell">
+      <header>
+        <strong>Restaurant</strong>
+        <span className="who">
+          {user.nom} — {ROLES[user.role]}
+        </span>
+        <button className="ghost" onClick={onLogout}>
+          Se déconnecter
+        </button>
+      </header>
+      <main className="content">
+        <h2>Bonjour {user.nom.split(' ')[0]}</h2>
+        <p className="sub">Vos écrans, selon votre rôle :</p>
+        <ul className="ecrans">
+          {ECRANS[user.role].map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+        </ul>
+        <p className={`status ${health?.status === 'ok' ? 'up' : 'down'}`}>
+          {health
+            ? health.status === 'ok'
+              ? `Service opérationnel — version ${health.version}`
+              : 'Service dégradé : base de données injoignable'
+            : 'Vérification du service…'}
+        </p>
+      </main>
+    </div>
+  );
+}
+
+export default function App() {
+  const [session, setSession] = useState(null);
+  return session ? (
+    <Accueil session={session} onLogout={() => setSession(null)} />
+  ) : (
+    <Login onLogin={setSession} />
+  );
+}

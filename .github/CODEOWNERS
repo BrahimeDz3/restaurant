@@ -1,0 +1,12 @@
+# Désigne automatiquement le relecteur de chaque PR (rotation Brahim → Tifane → Anes → Brahim).
+# Remplacer TIFANE_GH et ANES_GH par les pseudos GitHub réels, puis décommenter.
+# /api/src/modules/caisse/   @TIFANE_GH
+# /api/src/modules/stats/    @TIFANE_GH
+# /.github/                  @TIFANE_GH
+# Dockerfile                 @TIFANE_GH
+# /api/src/modules/auth/     @ANES_GH
+# /api/src/modules/stock/    @ANES_GH
+# /api/src/modules/achats/   @ANES_GH
+# /api/prisma/               @ANES_GH
+# /web/                      @BrahimeDz3
+# /api/src/modules/recettes/ @BrahimeDz3

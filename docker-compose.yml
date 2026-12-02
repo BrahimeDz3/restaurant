@@ -1,7 +1,7 @@
 # Lancement : DEMO_PASSWORD=Demo2026 docker compose up -d   puis http://localhost:3000
 services:
   app:
-    image: ${DOCKERHUB_USERNAME:-brahimedz3}/restaurant:${APP_TAG:-latest}
+    image: ${DOCKERHUB_USERNAME:-brahim1122222}/restaurant:${APP_TAG:-latest}
     build: .
     ports: ['${APP_PORT:-3000}:3000']
     environment:

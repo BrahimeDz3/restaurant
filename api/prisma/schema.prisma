@@ -28,14 +28,3 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
-
-model Fournisseur {
-  id        Int      @id @default(autoincrement())
-  nom       String   @unique
-  telephone String?
-  email     String?
-  adresse   String?
-  actif     Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}

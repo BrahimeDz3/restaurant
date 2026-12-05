@@ -11,7 +11,6 @@ const logger = require('./logger');
 const { register, metricsMiddleware } = require('./metrics');
 const { notFound, errorHandler } = require('./middleware/errors');
 const authRoutes = require('./modules/auth/routes');
-const fournisseursRoutes = require('./modules/fournisseurs/routes');
 
 /**
  * Fabrique de l'application. Les dépendances (prisma) sont injectées
@@ -53,7 +52,7 @@ function createApp({ prisma }) {
 
   // --- API métier (un module par dossier) ---
   app.use('/api/auth', authRoutes({ prisma }));
-  app.use('/api/fournisseurs', fournisseursRoutes({ prisma }));
+  // app.use('/api/fournisseurs', fournisseursRoutes({ prisma }));  // Tifane
   // app.use('/api/recettes', recettesRoutes({ prisma }));          // Anes
   // app.use('/api/caisse', caisseRoutes({ prisma }));              // Brahim
 

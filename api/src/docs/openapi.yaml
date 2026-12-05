@@ -11,10 +11,29 @@ servers:
 tags:
   - name: Exploitation
   - name: Auth
+  - name: Fournisseurs
+    description: Rôles ACHATS et GERANT (désactivation réservée au GERANT)
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:
+    FournisseurEntree:
+      type: object
+      required: [nom]
+      properties:
+        nom: { type: string, minLength: 2, example: Boucherie El Baraka }
+        telephone: { type: string, example: 0550 12 34 56 }
+        email: { type: string, format: email, example: contact@elbaraka.dz }
+        adresse: { type: string, example: Rue des Frères Amrani, Béjaïa }
+    Fournisseur:
+      allOf:
+        - $ref: '#/components/schemas/FournisseurEntree'
+        - type: object
+          properties:
+            id: { type: integer, example: 1 }
+            actif: { type: boolean, example: true }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
     Erreur:
       type: object
       properties:
@@ -69,3 +88,75 @@ paths:
       responses:
         '200': { description: Profil }
         '401': { description: Non authentifié }
+  /api/fournisseurs:
+    get:
+      tags: [Fournisseurs]
+      summary: Liste des fournisseurs (actifs par défaut), triés par nom
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: inactifs
+          in: query
+          description: Mettre `true` pour inclure les fournisseurs désactivés
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Liste
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Fournisseur' } }
+        '401': { description: Non authentifié }
+        '403': { description: Rôle non autorisé }
+    post:
+      tags: [Fournisseurs]
+      summary: Créer un fournisseur
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FournisseurEntree' }
+      responses:
+        '201':
+          description: Créé
+          content: { application/json: { schema: { $ref: '#/components/schemas/Fournisseur' } } }
+        '400':
+          description: Données invalides
+          content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } }
+        '409': { description: Un fournisseur porte déjà ce nom }
+  /api/fournisseurs/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    get:
+      tags: [Fournisseurs]
+      summary: Détail d'un fournisseur
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Fournisseur
+          content: { application/json: { schema: { $ref: '#/components/schemas/Fournisseur' } } }
+        '404': { description: Introuvable }
+    put:
+      tags: [Fournisseurs]
+      summary: Modifier un fournisseur
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FournisseurEntree' }
+      responses:
+        '200': { description: Modifié }
+        '400': { description: Données invalides }
+        '404': { description: Introuvable }
+        '409': { description: Un fournisseur porte déjà ce nom }
+    delete:
+      tags: [Fournisseurs]
+      summary: Désactiver un fournisseur (gérant uniquement, jamais supprimé)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Désactivé }
+        '403': { description: Réservé au gérant }
+        '404': { description: Introuvable }

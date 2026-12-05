@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
+import Fournisseurs from './pages/Fournisseurs.jsx';
 
 const ROLES = {
   ADMIN: 'Administrateur',
@@ -11,11 +12,16 @@ const ROLES = {
 
 // Écrans prévus par rôle : chaque membre branche ici les pages de son module.
 const ECRANS = {
-  ADMIN: ['Comptes', 'Paramètres', 'Tableau de bord'],
-  GERANT: ['Tableau de bord', 'Validation des achats', 'Remises', 'Statistiques'],
+  ADMIN: ['Comptes', 'Fournisseurs', 'Paramètres', 'Tableau de bord'],
+  GERANT: ['Tableau de bord', 'Fournisseurs', 'Validation des achats', 'Remises', 'Statistiques'],
   ACHATS: ['Fournisseurs', 'Bons de commande', 'Réceptions', 'Stock'],
   CHEF: ['Fiches recettes', 'Carte', 'Pertes'],
   CAISSIER: ['Nouvelle commande', 'Encaissements', 'Clôture de caisse'],
+};
+
+// Écrans déjà développés : le nom affiché dans le menu → le composant de la page.
+const PAGES = {
+  Fournisseurs,
 };
 
 function Login({ onLogin }) {
@@ -78,17 +84,21 @@ function Login({ onLogin }) {
 
 function Accueil({ session, onLogout }) {
   const [health, setHealth] = useState(null);
+  const [page, setPage] = useState(null);
   useEffect(() => {
     api('/health')
       .then(setHealth)
       .catch(() => setHealth({ status: 'down' }));
   }, []);
   const { user } = session;
+  const Page = page ? PAGES[page] : null;
 
   return (
     <div className="shell">
       <header>
-        <strong>Restaurant</strong>
+        <button className="brand" onClick={() => setPage(null)}>
+          Restaurant
+        </button>
         <span className="who">
           {user.nom} — {ROLES[user.role]}
         </span>
@@ -97,20 +107,41 @@ function Accueil({ session, onLogout }) {
         </button>
       </header>
       <main className="content">
-        <h2>Bonjour {user.nom.split(' ')[0]}</h2>
-        <p className="sub">Vos écrans, selon votre rôle :</p>
-        <ul className="ecrans">
-          {ECRANS[user.role].map((e) => (
-            <li key={e}>{e}</li>
-          ))}
-        </ul>
-        <p className={`status ${health?.status === 'ok' ? 'up' : 'down'}`}>
-          {health
-            ? health.status === 'ok'
-              ? `Service opérationnel — version ${health.version}`
-              : 'Service dégradé : base de données injoignable'
-            : 'Vérification du service…'}
-        </p>
+        {Page ? (
+          <>
+            <button className="retour" onClick={() => setPage(null)}>
+              ← Accueil
+            </button>
+            <Page session={session} />
+          </>
+        ) : (
+          <>
+            <h2>Bonjour {user.nom.split(' ')[0]}</h2>
+            <p className="sub">Vos écrans, selon votre rôle :</p>
+            <ul className="ecrans">
+              {ECRANS[user.role].map((e) =>
+                PAGES[e] ? (
+                  <li key={e}>
+                    <button className="lien" onClick={() => setPage(e)}>
+                      {e}
+                    </button>
+                  </li>
+                ) : (
+                  <li key={e} className="a-venir">
+                    {e} <span>bientôt</span>
+                  </li>
+                ),
+              )}
+            </ul>
+            <p className={`status ${health?.status === 'ok' ? 'up' : 'down'}`}>
+              {health
+                ? health.status === 'ok'
+                  ? `Service opérationnel — version ${health.version}`
+                  : 'Service dégradé : base de données injoignable'
+                : 'Vérification du service…'}
+            </p>
+          </>
+        )}
       </main>
     </div>
   );

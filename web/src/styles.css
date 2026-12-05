@@ -122,3 +122,118 @@ button.ghost {
 .status.down {
   color: var(--error);
 }
+
+/* Navigation */
+button.brand {
+  background: none;
+  color: var(--ink);
+  padding: 0;
+  font-weight: 700;
+}
+button.retour {
+  background: none;
+  color: var(--herb);
+  padding: 0;
+  margin-bottom: 1rem;
+}
+.ecrans li {
+  padding: 0;
+}
+.ecrans li.a-venir {
+  padding: 0.75rem 1rem;
+  color: #7a868c;
+  border-left-color: var(--line);
+}
+.ecrans li.a-venir span {
+  font-size: 0.8rem;
+  margin-left: 0.5rem;
+}
+button.lien {
+  width: 100%;
+  text-align: left;
+  background: none;
+  color: var(--ink);
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  border-radius: 0;
+}
+button.lien:hover {
+  background: #eaf2ec;
+}
+
+/* Pages de gestion */
+h3 {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}
+.fiche {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+td.actions {
+  margin: 0;
+  justify-content: flex-end;
+}
+td.actions button {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+}
+button.danger {
+  color: var(--error);
+  border-color: #e7c4c1;
+}
+.ok {
+  color: var(--herb);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+th,
+td {
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+th {
+  font-size: 0.8rem;
+  color: #55636a;
+  font-weight: 600;
+  background: #fafbfa;
+}
+@media (max-width: 640px) {
+  table,
+  thead,
+  tbody,
+  tr,
+  th,
+  td {
+    display: block;
+  }
+  thead {
+    display: none;
+  }
+  td {
+    border: 0;
+    padding: 0.25rem 0.75rem;
+  }
+  tr {
+    border-bottom: 1px solid var(--line);
+    padding: 0.5rem 0;
+  }
+}

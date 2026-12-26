@@ -87,6 +87,8 @@ jobs:
   deploy:
     name: Déploiement
     needs: build-push
+    # Ignoré tant que l'hébergement (variable APP_URL) n'est pas configuré
+    if: vars.APP_URL != ''
     runs-on: ubuntu-latest
     environment:
       name: production

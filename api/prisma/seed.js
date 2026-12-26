@@ -1,6 +1,7 @@
 // Seed idempotent : chaque partie ne crée ses données que si la table est vide.
 // Le mot de passe des comptes vient de DEMO_PASSWORD (jamais écrit dans le code).
 const { PrismaClient } = require('@prisma/client');
+const { coutPlat } = require('../src/modules/caisse/calcul');
 const bcrypt = require('bcryptjs');
 
 const DEMO_USERS = [
@@ -189,6 +190,71 @@ async function seedPlats(prisma) {
   console.log(`[seed] ${DEMO_PLATS.length} plats de démonstration créés`);
 }
 
+// Une semaine de ventes fictives (les 6 jours avant aujourd'hui), clôturées chaque soir.
+// Elles servent au tableau de bord ; elles ne touchent pas au stock actuel.
+async function seedVentes(prisma) {
+  if ((await prisma.vente.count()) > 0) return console.log('[seed] ventes déjà présentes');
+  const plats = await prisma.plat.findMany({
+    include: { ingredients: { include: { produit: true } } },
+  });
+  if (plats.length === 0) return;
+  let graine = 42;
+  const hasard = (n) => {
+    graine = (graine * 1103515245 + 12345) % 2147483648;
+    return graine % n;
+  };
+  const caissier = await prisma.user.findFirst({ where: { role: 'CAISSIER' } });
+  if (!caissier) return console.log('[seed] pas de compte caissier : ventes de démo ignorées');
+  let total = 0;
+  for (let j = 6; j >= 1; j--) {
+    const jour = new Date(Date.now() - j * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const nb = 12 + hasard(14);
+    let attendu = 0;
+    const ids = [];
+    for (let v = 0; v < nb; v++) {
+      const lignes = [];
+      const nbLignes = 1 + hasard(3);
+      for (let k = 0; k < nbLignes; k++) {
+        const plat = plats[hasard(plats.length)];
+        if (lignes.some((l) => l.platId === plat.id)) continue;
+        lignes.push({
+          platId: plat.id,
+          quantite: 1 + hasard(2),
+          prixUnitaireCentimes: plat.prixCentimes,
+          coutUnitaireCentimes: coutPlat(plat) || 0,
+        });
+      }
+      const sousTotal = lignes.reduce((s, l) => s + l.quantite * l.prixUnitaireCentimes, 0);
+      const heure = String(11 + hasard(11)).padStart(2, '0');
+      const vente = await prisma.vente.create({
+        data: {
+          sousTotalCentimes: sousTotal,
+          totalCentimes: sousTotal,
+          moyenPaiement: hasard(3) === 0 ? 'CARTE' : 'ESPECES',
+          caissierId: caissier.id,
+          createdAt: new Date(`${jour}T${heure}:${String(hasard(60)).padStart(2, '0')}:00.000Z`),
+          lignes: { create: lignes },
+        },
+      });
+      attendu += sousTotal;
+      ids.push(vente.id);
+    }
+    const cloture = await prisma.cloture.create({
+      data: {
+        jour,
+        nbVentes: nb,
+        totalAttenduCentimes: attendu,
+        totalCompteCentimes: attendu,
+        ecartCentimes: 0,
+        userId: caissier.id,
+      },
+    });
+    await prisma.vente.updateMany({ where: { id: { in: ids } }, data: { clotureId: cloture.id } });
+    total += nb;
+  }
+  console.log(`[seed] ${total} ventes de démonstration créées sur 6 jours`);
+}
+
 async function main() {
   const prisma = new PrismaClient();
   try {
@@ -196,6 +262,7 @@ async function main() {
     await seedFournisseurs(prisma);
     await seedProduits(prisma);
     await seedPlats(prisma);
+    await seedVentes(prisma);
   } finally {
     await prisma.$disconnect();
   }

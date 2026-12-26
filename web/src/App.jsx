@@ -5,6 +5,7 @@ import Stock from './pages/Stock.jsx';
 import Commandes from './pages/Commandes.jsx';
 import Recettes from './pages/Recettes.jsx';
 import Caisse from './pages/Caisse.jsx';
+import TableauDeBord from './pages/TableauDeBord.jsx';
 
 const ROLES = {
   ADMIN: 'Administrateur',
@@ -44,6 +45,7 @@ const PAGES = {
   'Bons de commande': Commandes,
   'Fiches recettes': Recettes,
   Caisse,
+  'Tableau de bord': TableauDeBord,
 };
 
 function Login({ onLogin }) {

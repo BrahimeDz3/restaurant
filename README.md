@@ -58,7 +58,7 @@ npm run lint && npm test          # avant chaque push
 
 ```text
 Navigateur ──► app (Node.js / Express)
-                 ├─ /api/*        API REST par module (auth, fournisseurs, achats, stock, recettes, carte, caisse, stats)
+                 ├─ /api/*        API REST par module (auth, fournisseurs, produits, stock, commandes, plats, caisse, stats)
                  ├─ /health       santé + version déployée
                  ├─ /metrics      indicateurs Prometheus
                  ├─ /api-docs     Swagger
@@ -76,6 +76,19 @@ Navigateur ──► app (Node.js / Express)
 | Qualité       | ESLint, Prettier, Jest, Supertest            |
 | Observabilité | pino (logs JSON), prom-client                |
 | CI/CD         | GitHub Actions → Docker Hub → Render         |
+
+## Fonctionnalités
+
+| Écran            | Ce qu'il permet                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| Fournisseurs     | carnet des fournisseurs, activation / désactivation                                    |
+| Stock            | produits, seuils d'alerte, péremption, pertes, inventaire, historique des mouvements   |
+| Bons de commande | brouillon → validation par le gérant → réception qui alimente le stock                 |
+| Fiches recettes  | ingrédients de chaque plat, coût de revient par portion, marge                         |
+| Caisse           | encaissement, baisse automatique du stock, ticket PDF, clôture journalière inaltérable |
+| Tableau de bord  | chiffre d'affaires, ticket moyen, marge, ventes par jour, plats les plus vendus        |
+
+Au premier démarrage, une semaine de ventes de démonstration est créée pour que le tableau de bord soit parlant.
 
 ## Chaîne CI/CD
 

@@ -17,6 +17,7 @@ const stockRoutes = require('./modules/stock/routes');
 const commandesRoutes = require('./modules/commandes/routes');
 const platsRoutes = require('./modules/plats/routes');
 const caisseRoutes = require('./modules/caisse/routes');
+const statsRoutes = require('./modules/stats/routes');
 
 /**
  * Fabrique de l'application. Les dépendances (prisma) sont injectées
@@ -64,6 +65,7 @@ function createApp({ prisma }) {
   app.use('/api/commandes', commandesRoutes({ prisma }));
   app.use('/api/plats', platsRoutes({ prisma }));
   app.use('/api/caisse', caisseRoutes({ prisma }));
+  app.use('/api/stats', statsRoutes({ prisma }));
 
   app.use('/api', notFound);
 

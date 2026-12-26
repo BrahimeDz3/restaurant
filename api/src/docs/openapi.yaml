@@ -19,6 +19,8 @@ tags:
     description: Bons de commande. ACHATS crée et réceptionne, GERANT valide
   - name: Recettes
     description: Plats et fiches recettes. Lecture par tous ; CHEF et GERANT modifient
+  - name: Statistiques
+    description: Tableau de bord du GERANT
   - name: Caisse
     description: Ventes, ticket PDF et clôture. CAISSIER et GERANT ; remise réservée au GERANT
 components:
@@ -416,3 +418,20 @@ paths:
       responses:
         '201': { description: Clôture enregistrée }
         '409': { description: Journée déjà clôturée }
+  /api/stats:
+    get:
+      tags: [Statistiques]
+      summary: Chiffre d'affaires, ticket moyen, marge, ventes par jour, plats les plus vendus et alertes de stock
+      security: [{ bearerAuth: [] }]
+      parameters:
+        [
+          {
+            name: jours,
+            in: query,
+            description: Nombre de jours (1 à 31),
+            schema: { type: integer, example: 7 },
+          },
+        ]
+      responses:
+        '200': { description: Statistiques de la période }
+        '403': { description: Réservé au gérant }

@@ -38,4 +38,66 @@ model Fournisseur {
   actif     Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  produits Produit[]
+  bons     BonCommande[]
+}
+
+// Un ingrédient ou une fourniture. Le prix est celui d'une unité (ex. 1 kg), en centimes.
+model Produit {
+  id             Int       @id @default(autoincrement())
+  nom            String    @unique
+  unite          String
+  prixCentimes   Int       @default(0)
+  stock          Float     @default(0)
+  seuil          Float     @default(0)
+  datePeremption DateTime?
+  actif          Boolean   @default(true)
+  fournisseurId  Int?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  fournisseur    Fournisseur?     @relation(fields: [fournisseurId], references: [id])
+  mouvements     MouvementStock[]
+  lignesCommande LigneCommande[]
+}
+
+// Journal des entrées et sorties : ENTREE, SORTIE, PERTE, INVENTAIRE. La quantité est signée.
+model MouvementStock {
+  id        Int      @id @default(autoincrement())
+  produitId Int
+  type      String
+  quantite  Float
+  motif     String?
+  userId    Int?
+  createdAt DateTime @default(now())
+
+  produit Produit @relation(fields: [produitId], references: [id])
+}
+
+// Bon de commande : BROUILLON -> VALIDE (par le gérant) -> RECU (à la livraison).
+model BonCommande {
+  id            Int       @id @default(autoincrement())
+  fournisseurId Int
+  statut        String    @default("BROUILLON")
+  creeParId     Int
+  valideParId   Int?
+  recuLe        DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  fournisseur Fournisseur     @relation(fields: [fournisseurId], references: [id])
+  lignes      LigneCommande[]
+}
+
+model LigneCommande {
+  id            Int    @id @default(autoincrement())
+  bonId         Int
+  produitId     Int
+  quantite      Float
+  prixCentimes  Int
+  quantiteRecue Float?
+
+  bon     BonCommande @relation(fields: [bonId], references: [id], onDelete: Cascade)
+  produit Produit     @relation(fields: [produitId], references: [id])
 }

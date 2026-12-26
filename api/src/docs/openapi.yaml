@@ -13,6 +13,14 @@ tags:
   - name: Auth
   - name: Fournisseurs
     description: Rôles ACHATS et GERANT (désactivation réservée au GERANT)
+  - name: Stock
+    description: Produits et mouvements. Lecture ACHATS, GERANT, CHEF ; le CHEF ne déclare que des pertes
+  - name: Commandes
+    description: Bons de commande. ACHATS crée et réceptionne, GERANT valide
+  - name: Recettes
+    description: Plats et fiches recettes. Lecture par tous ; CHEF et GERANT modifient
+  - name: Caisse
+    description: Ventes, ticket PDF et clôture. CAISSIER et GERANT ; remise réservée au GERANT
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -34,6 +42,32 @@ components:
             actif: { type: boolean, example: true }
             createdAt: { type: string, format: date-time }
             updatedAt: { type: string, format: date-time }
+    ProduitEntree:
+      type: object
+      required: [nom, unite, prixCentimes]
+      properties:
+        nom: { type: string, example: Viande hachée }
+        unite: { type: string, enum: [g, kg, ml, cl, l, piece], example: kg }
+        prixCentimes: { type: integer, description: Prix d'une unité en centimes, example: 180000 }
+        seuil: { type: number, description: Stock minimal avant alerte, example: 3 }
+        datePeremption: { type: string, format: date, example: '2026-12-31' }
+        fournisseurId: { type: integer, example: 1 }
+    PlatEntree:
+      type: object
+      required: [nom, categorie, prixCentimes]
+      properties:
+        nom: { type: string, example: Burger maison }
+        categorie: { type: string, example: Plats }
+        prixCentimes: { type: integer, example: 120000 }
+        portions: { type: integer, description: Nombre de portions de la recette, example: 1 }
+        ingredients:
+          type: array
+          items:
+            type: object
+            properties:
+              produitId: { type: integer, example: 1 }
+              quantite: { type: number, example: 150 }
+              unite: { type: string, enum: [g, kg, ml, cl, l, piece], example: g }
     Erreur:
       type: object
       properties:
@@ -160,3 +194,225 @@ paths:
         '200': { description: Désactivé }
         '403': { description: Réservé au gérant }
         '404': { description: Introuvable }
+  /api/produits:
+    get:
+      tags: [Stock]
+      summary: Produits actifs, avec leurs alertes (rupture, péremption)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Liste }
+        '403': { description: Rôle non autorisé }
+    post:
+      tags: [Stock]
+      summary: Créer un produit (ACHATS, GERANT)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProduitEntree' } } }
+      responses:
+        '201': { description: Créé }
+        '400': { description: Données invalides (unité inconnue, prix négatif…) }
+        '409': { description: Un produit porte déjà ce nom }
+  /api/produits/alertes:
+    get:
+      tags: [Stock]
+      summary: Produits en rupture (stock ≤ seuil) ou qui périment dans les 3 jours
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Liste } }
+  /api/produits/{id}:
+    put:
+      tags: [Stock]
+      summary: Modifier un produit
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProduitEntree' } } }
+      responses:
+        '200': { description: Modifié }
+        '404': { description: Introuvable }
+  /api/stock/mouvements:
+    get:
+      tags: [Stock]
+      summary: Derniers mouvements de stock (filtre produitId)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: produitId, in: query, schema: { type: integer } }]
+      responses: { '200': { description: Liste } }
+    post:
+      tags: [Stock]
+      summary: Enregistrer une perte, une entrée ou un inventaire
+      description: Les sorties sont faites automatiquement par la caisse. Le CHEF ne peut déclarer que des pertes.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [produitId, type, quantite]
+              properties:
+                produitId: { type: integer, example: 1 }
+                type: { type: string, enum: [PERTE, ENTREE, INVENTAIRE], example: PERTE }
+                quantite:
+                  { type: number, description: Pour un inventaire, le stock compté, example: 0.5 }
+                motif: { type: string, example: Casse }
+      responses:
+        '201': { description: Mouvement enregistré, stock mis à jour }
+        '400': { description: Stock insuffisant ou données invalides }
+        '403': { description: Rôle non autorisé pour ce type }
+        '404': { description: Produit introuvable }
+  /api/commandes:
+    get:
+      tags: [Commandes]
+      summary: Bons de commande avec leurs lignes et leur total
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Liste } }
+    post:
+      tags: [Commandes]
+      summary: Créer un bon de commande (statut BROUILLON)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fournisseurId, lignes]
+              properties:
+                fournisseurId: { type: integer, example: 1 }
+                lignes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      produitId: { type: integer, example: 1 }
+                      quantite: { type: number, example: 10 }
+                      prixCentimes: { type: integer, example: 175000 }
+      responses:
+        '201': { description: Créé }
+        '400': { description: Aucune ligne, ou fournisseur/produit inconnu }
+  /api/commandes/{id}/valider:
+    post:
+      tags: [Commandes]
+      summary: Valider un bon (GERANT uniquement)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Statut VALIDE }
+        '403': { description: Réservé au gérant }
+        '409': { description: Bon déjà validé ou reçu }
+  /api/commandes/{id}/reception:
+    post:
+      tags: [Commandes]
+      summary: Réceptionner un bon validé ; le stock et le prix des produits sont mis à jour
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lignes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      ligneId: { type: integer, example: 1 }
+                      quantiteRecue: { type: number, example: 9.5 }
+      responses:
+        '200': { description: Statut RECU }
+        '409': { description: Le bon n'est pas validé }
+  /api/plats:
+    get:
+      tags: [Recettes]
+      summary: Carte avec coût de revient, marge et disponibilité selon le stock
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Liste des plats } }
+    post:
+      tags: [Recettes]
+      summary: Créer un plat et sa fiche recette (CHEF, GERANT)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PlatEntree' } } }
+      responses:
+        '201': { description: Créé }
+        '400': { description: Unité incompatible avec le produit, ou données invalides }
+        '409': { description: Un plat porte déjà ce nom }
+  /api/plats/{id}:
+    put:
+      tags: [Recettes]
+      summary: Modifier un plat ; les ingrédients envoyés remplacent les anciens
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PlatEntree' } } }
+      responses:
+        '200': { description: Modifié }
+        '404': { description: Introuvable }
+  /api/caisse/ventes:
+    get:
+      tags: [Caisse]
+      summary: Ventes d'un jour (aujourd'hui par défaut)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: jour, in: query, schema: { type: string, example: '2026-12-26' } }]
+      responses: { '200': { description: Liste } }
+    post:
+      tags: [Caisse]
+      summary: Encaisser une commande ; le total est calculé par le serveur et le stock baisse
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lignes, moyenPaiement]
+              properties:
+                lignes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      platId: { type: integer, example: 1 }
+                      quantite: { type: integer, example: 2 }
+                moyenPaiement: { type: string, enum: [ESPECES, CARTE], example: ESPECES }
+                remiseCentimes: { type: integer, description: Réservé au GERANT, example: 0 }
+      responses:
+        '201': { description: Vente encaissée }
+        '400': { description: Commande vide, plat indisponible ou moyen de paiement invalide }
+        '403': { description: Remise demandée par un caissier }
+        '409': { description: Stock insuffisant ou caisse déjà clôturée }
+  /api/caisse/ventes/{id}/ticket:
+    get:
+      tags: [Caisse]
+      summary: Ticket de caisse en PDF
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: PDF, content: { application/pdf: {} } }
+        '404': { description: Vente introuvable }
+  /api/caisse/clotures:
+    get:
+      tags: [Caisse]
+      summary: Historique des clôtures
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Liste } }
+    post:
+      tags: [Caisse]
+      summary: Clôturer la journée ; calcule l'écart entre le montant attendu et le montant compté
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                totalCompteCentimes: { type: integer, example: 1250000 }
+      responses:
+        '201': { description: Clôture enregistrée }
+        '409': { description: Journée déjà clôturée }

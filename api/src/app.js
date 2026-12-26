@@ -12,6 +12,11 @@ const { register, metricsMiddleware } = require('./metrics');
 const { notFound, errorHandler } = require('./middleware/errors');
 const authRoutes = require('./modules/auth/routes');
 const fournisseursRoutes = require('./modules/fournisseurs/routes');
+const produitsRoutes = require('./modules/produits/routes');
+const stockRoutes = require('./modules/stock/routes');
+const commandesRoutes = require('./modules/commandes/routes');
+const platsRoutes = require('./modules/plats/routes');
+const caisseRoutes = require('./modules/caisse/routes');
 
 /**
  * Fabrique de l'application. Les dépendances (prisma) sont injectées
@@ -54,8 +59,11 @@ function createApp({ prisma }) {
   // --- API métier (un module par dossier) ---
   app.use('/api/auth', authRoutes({ prisma }));
   app.use('/api/fournisseurs', fournisseursRoutes({ prisma }));
-  // app.use('/api/recettes', recettesRoutes({ prisma }));          // Anes
-  // app.use('/api/caisse', caisseRoutes({ prisma }));              // Brahim
+  app.use('/api/produits', produitsRoutes({ prisma }));
+  app.use('/api/stock', stockRoutes({ prisma }));
+  app.use('/api/commandes', commandesRoutes({ prisma }));
+  app.use('/api/plats', platsRoutes({ prisma }));
+  app.use('/api/caisse', caisseRoutes({ prisma }));
 
   app.use('/api', notFound);
 

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import Fournisseurs from './pages/Fournisseurs.jsx';
+import Stock from './pages/Stock.jsx';
+import Commandes from './pages/Commandes.jsx';
+import Recettes from './pages/Recettes.jsx';
+import Caisse from './pages/Caisse.jsx';
 
 const ROLES = {
   ADMIN: 'Administrateur',
@@ -12,16 +16,34 @@ const ROLES = {
 
 // Écrans prévus par rôle : chaque membre branche ici les pages de son module.
 const ECRANS = {
-  ADMIN: ['Comptes', 'Fournisseurs', 'Paramètres', 'Tableau de bord'],
-  GERANT: ['Tableau de bord', 'Fournisseurs', 'Validation des achats', 'Remises', 'Statistiques'],
-  ACHATS: ['Fournisseurs', 'Bons de commande', 'Réceptions', 'Stock'],
-  CHEF: ['Fiches recettes', 'Carte', 'Pertes'],
-  CAISSIER: ['Nouvelle commande', 'Encaissements', 'Clôture de caisse'],
+  ADMIN: [
+    'Tableau de bord',
+    'Caisse',
+    'Fiches recettes',
+    'Stock',
+    'Bons de commande',
+    'Fournisseurs',
+  ],
+  GERANT: [
+    'Tableau de bord',
+    'Caisse',
+    'Fiches recettes',
+    'Stock',
+    'Bons de commande',
+    'Fournisseurs',
+  ],
+  ACHATS: ['Stock', 'Bons de commande', 'Fournisseurs'],
+  CHEF: ['Fiches recettes', 'Stock'],
+  CAISSIER: ['Caisse'],
 };
 
 // Écrans déjà développés : le nom affiché dans le menu → le composant de la page.
 const PAGES = {
   Fournisseurs,
+  Stock,
+  'Bons de commande': Commandes,
+  'Fiches recettes': Recettes,
+  Caisse,
 };
 
 function Login({ onLogin }) {

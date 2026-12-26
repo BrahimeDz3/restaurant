@@ -274,3 +274,66 @@ input.petit {
   background: #fbefd2;
   color: #7a5300;
 }
+
+/* Caisse */
+.caisse {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .caisse {
+    grid-template-columns: 1fr;
+  }
+}
+.carte {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+button.plat {
+  display: grid;
+  gap: 0.25rem;
+  text-align: left;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 0.9rem;
+}
+button.plat:hover:not(:disabled) {
+  border-color: var(--herb);
+}
+button.plat span {
+  color: var(--herb);
+  font-weight: 600;
+}
+button.plat:disabled span {
+  color: var(--error);
+}
+.ticket-caisse {
+  display: grid;
+  gap: 0.75rem;
+  position: sticky;
+  top: 1rem;
+}
+.ligne-panier {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.75rem;
+  align-items: center;
+}
+.ligne-panier .qte {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ligne-panier .qte button {
+  padding: 0.1rem 0.55rem;
+}
+.total {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0;
+}

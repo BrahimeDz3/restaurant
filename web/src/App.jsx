@@ -3,6 +3,8 @@ import { api } from './api.js';
 import Fournisseurs from './pages/Fournisseurs.jsx';
 import Stock from './pages/Stock.jsx';
 import Commandes from './pages/Commandes.jsx';
+import Recettes from './pages/Recettes.jsx';
+import Caisse from './pages/Caisse.jsx';
 
 const ROLES = {
   ADMIN: 'Administrateur',
@@ -40,6 +42,8 @@ const PAGES = {
   Fournisseurs,
   Stock,
   'Bons de commande': Commandes,
+  'Fiches recettes': Recettes,
+  Caisse,
 };
 
 function Login({ onLogin }) {

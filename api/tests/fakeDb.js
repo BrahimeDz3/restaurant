@@ -8,7 +8,22 @@ const RELATIONS = {
   plat: { ingredients: ['recetteIngredient', 'platId'] },
   vente: { lignes: ['ligneVente', 'venteId'] },
 };
-const UNIQUES = { produit: ['nom'], fournisseur: ['nom'], plat: ['nom'], user: ['email'] };
+// Relations « appartient à » : nom de la relation -> [table, clé étrangère]
+const BELONGS = {
+  produit: { fournisseur: ['fournisseur', 'fournisseurId'] },
+  mouvementStock: { produit: ['produit', 'produitId'] },
+  bonCommande: { fournisseur: ['fournisseur', 'fournisseurId'] },
+  ligneCommande: { produit: ['produit', 'produitId'] },
+  recetteIngredient: { produit: ['produit', 'produitId'] },
+  ligneVente: { plat: ['plat', 'platId'] },
+};
+const UNIQUES = {
+  produit: ['nom'],
+  fournisseur: ['nom'],
+  plat: ['nom'],
+  user: ['email'],
+  cloture: ['jour'],
+};
 const DEFAUTS = {
   produit: {
     stock: 0,
@@ -79,12 +94,22 @@ function fakeDb(seed = {}) {
   function avecInclude(name, row, include) {
     if (!row || !include) return row && { ...row };
     const out = { ...row };
-    for (const k of Object.keys(include)) {
+    for (const [k, opt] of Object.entries(include)) {
+      const sous = opt && typeof opt === 'object' ? opt.include : undefined;
       const rel = RELATIONS[name]?.[k];
-      if (rel)
+      if (rel) {
         out[k] = table(rel[0])
           .filter((r) => r[rel[1]] === row.id)
-          .map((r) => ({ ...r }));
+          .map((r) => avecInclude(rel[0], r, sous));
+      }
+      const parent = BELONGS[name]?.[k];
+      if (parent) {
+        out[k] = avecInclude(
+          parent[0],
+          table(parent[0]).find((r) => r.id === row[parent[1]]) || null,
+          sous,
+        );
+      }
     }
     return out;
   }
@@ -115,8 +140,20 @@ function fakeDb(seed = {}) {
         if (data[champ] && table(name).some((r) => r !== row && r[champ] === data[champ]))
           throw erreur('P2002');
       }
-      Object.assign(row, data);
+      for (const [k, v] of Object.entries(data)) {
+        const rel = RELATIONS[name]?.[k];
+        if (rel && v && typeof v === 'object' && 'create' in v) {
+          for (const e of [].concat(v.create)) inserer(rel[0], { ...e, [rel[1]]: row.id });
+        } else {
+          row[k] = v;
+        }
+      }
       return avecInclude(name, row, include);
+    },
+    deleteMany: async ({ where } = {}) => {
+      const avant = table(name).length;
+      tables[name] = table(name).filter((r) => !correspond(r, where));
+      return { count: avant - tables[name].length };
     },
     updateMany: async ({ where, data }) => {
       const rows = table(name).filter((r) => correspond(r, where));

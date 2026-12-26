@@ -57,9 +57,10 @@ model Produit {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  fournisseur    Fournisseur?     @relation(fields: [fournisseurId], references: [id])
+  fournisseur    Fournisseur?        @relation(fields: [fournisseurId], references: [id])
   mouvements     MouvementStock[]
   lignesCommande LigneCommande[]
+  recettes       RecetteIngredient[]
 }
 
 // Journal des entrées et sorties : ENTREE, SORTIE, PERTE, INVENTAIRE. La quantité est signée.
@@ -100,4 +101,73 @@ model LigneCommande {
 
   bon     BonCommande @relation(fields: [bonId], references: [id], onDelete: Cascade)
   produit Produit     @relation(fields: [produitId], references: [id])
+}
+
+// Un plat de la carte et sa fiche recette (pour `portions` portions).
+model Plat {
+  id           Int      @id @default(autoincrement())
+  nom          String   @unique
+  categorie    String
+  prixCentimes Int
+  portions     Int      @default(1)
+  actif        Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ingredients RecetteIngredient[]
+  lignesVente LigneVente[]
+}
+
+model RecetteIngredient {
+  id        Int    @id @default(autoincrement())
+  platId    Int
+  produitId Int
+  quantite  Float
+  unite     String
+
+  plat    Plat    @relation(fields: [platId], references: [id], onDelete: Cascade)
+  produit Produit @relation(fields: [produitId], references: [id])
+
+  @@unique([platId, produitId])
+}
+
+// Journal de caisse : une vente encaissée n'est jamais modifiée ni supprimée.
+model Vente {
+  id                Int      @id @default(autoincrement())
+  sousTotalCentimes Int
+  remiseCentimes    Int      @default(0)
+  totalCentimes     Int
+  moyenPaiement     String
+  caissierId        Int
+  clotureId         Int?
+  createdAt         DateTime @default(now())
+
+  lignes  LigneVente[]
+  cloture Cloture?     @relation(fields: [clotureId], references: [id])
+}
+
+model LigneVente {
+  id                   Int @id @default(autoincrement())
+  venteId              Int
+  platId               Int
+  quantite             Int
+  prixUnitaireCentimes Int
+  coutUnitaireCentimes Int
+
+  vente Vente @relation(fields: [venteId], references: [id], onDelete: Cascade)
+  plat  Plat  @relation(fields: [platId], references: [id])
+}
+
+// Clôture de caisse d'une journée (jour au format AAAA-MM-JJ, une seule par jour).
+model Cloture {
+  id                   Int      @id @default(autoincrement())
+  jour                 String   @unique
+  nbVentes             Int
+  totalAttenduCentimes Int
+  totalCompteCentimes  Int
+  ecartCentimes        Int
+  userId               Int
+  createdAt            DateTime @default(now())
+
+  ventes Vente[]
 }

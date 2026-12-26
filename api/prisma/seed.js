@@ -116,12 +116,86 @@ async function seedProduits(prisma) {
   console.log(`[seed] ${DEMO_PRODUITS.length} produits de démonstration créés`);
 }
 
+// Plats et fiches recettes (quantités pour une portion).
+const DEMO_PLATS = [
+  {
+    nom: 'Burger maison',
+    categorie: 'Plats',
+    prixCentimes: 120000,
+    ingredients: [
+      ['Viande hachée', 150, 'g'],
+      ['Pain burger', 1, 'piece'],
+      ['Fromage', 20, 'g'],
+      ['Sauce maison', 15, 'ml'],
+      ['Salade', 20, 'g'],
+    ],
+  },
+  {
+    nom: 'Poulet grillé',
+    categorie: 'Plats',
+    prixCentimes: 140000,
+    ingredients: [
+      ['Poulet', 300, 'g'],
+      ['Salade', 50, 'g'],
+      ['Tomates', 80, 'g'],
+    ],
+  },
+  {
+    nom: 'Pâtes à la crème',
+    categorie: 'Plats',
+    prixCentimes: 110000,
+    ingredients: [
+      ['Pâtes', 120, 'g'],
+      ['Crème fraîche', 100, 'ml'],
+      ['Fromage', 30, 'g'],
+    ],
+  },
+  {
+    nom: 'Salade composée',
+    categorie: 'Entrées',
+    prixCentimes: 70000,
+    ingredients: [
+      ['Salade', 100, 'g'],
+      ['Tomates', 120, 'g'],
+    ],
+  },
+  {
+    nom: 'Frites',
+    categorie: 'Accompagnements',
+    prixCentimes: 30000,
+    ingredients: [['Pommes de terre', 250, 'g']],
+  },
+  {
+    nom: 'Boisson 33 cl',
+    categorie: 'Boissons',
+    prixCentimes: 15000,
+    ingredients: [['Boisson 33 cl', 1, 'piece']],
+  },
+];
+
+async function seedPlats(prisma) {
+  if ((await prisma.plat.count()) > 0) return console.log('[seed] plats déjà présents');
+  const produits = await prisma.produit.findMany();
+  for (const { ingredients, ...plat } of DEMO_PLATS) {
+    const create = ingredients
+      .map(([nom, quantite, unite]) => ({
+        produitId: produits.find((p) => p.nom === nom)?.id,
+        quantite,
+        unite,
+      }))
+      .filter((i) => i.produitId);
+    await prisma.plat.create({ data: { ...plat, ingredients: { create } } });
+  }
+  console.log(`[seed] ${DEMO_PLATS.length} plats de démonstration créés`);
+}
+
 async function main() {
   const prisma = new PrismaClient();
   try {
     await seedUsers(prisma);
     await seedFournisseurs(prisma);
     await seedProduits(prisma);
+    await seedPlats(prisma);
   } finally {
     await prisma.$disconnect();
   }

@@ -205,7 +205,21 @@ export default function Stock({ session }) {
           {produits.map((p) => (
             <tr key={p.id}>
               <td>{p.nom}</td>
-              <td>{formatQte(p.stock, p.unite)}</td>
+              <td>
+                <span className="niveau">
+                  {formatQte(p.stock, p.unite)}
+                  <span
+                    className={p.alertes.rupture ? 'niveau-barre bas' : 'niveau-barre'}
+                    aria-hidden="true"
+                  >
+                    <span
+                      style={{
+                        width: `${Math.min(100, (p.stock / Math.max(p.seuil * 3, 0.001)) * 100)}%`,
+                      }}
+                    />
+                  </span>
+                </span>
+              </td>
               <td>{formatQte(p.seuil, p.unite)}</td>
               <td>{formatDA(p.prixCentimes)}</td>
               <td>{formatDate(p.datePeremption)}</td>

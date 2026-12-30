@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { AlertTriangle, Coins, PiggyBank, Receipt, ShoppingBag } from 'lucide-react';
 import { formatDA, formatQte } from '../format.js';
+import { imagePlat } from '../images.js';
 
 const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const libelleJour = (j) =>
   `${JOURS[new Date(`${j}T12:00:00Z`).getUTCDay()]} ${j.slice(8, 10)}/${j.slice(5, 7)}`;
 
-function Tuile({ titre, valeur, detail }) {
+function Tuile({ titre, valeur, detail, Icone }) {
   return (
     <div className="tuile">
-      <p className="tuile-titre">{titre}</p>
+      <p className="tuile-titre">
+        <span className="icone">
+          <Icone size={18} strokeWidth={1.8} />
+        </span>
+        {titre}
+      </p>
       <p className="tuile-valeur">{valeur}</p>
       {detail && <p className="tuile-detail">{detail}</p>}
     </div>
@@ -83,7 +90,13 @@ export default function TableauDeBord({ session }) {
   return (
     <section>
       <div className="entete-page">
-        <h2>Tableau de bord</h2>
+        <div>
+          <h2>Tableau de bord</h2>
+          <p className="sub">
+            Du {stats.periode.debut.split('-').reverse().join('/')} au{' '}
+            {stats.periode.fin.split('-').reverse().join('/')}
+          </p>
+        </div>
         <label className="filtre">
           Période
           <select value={jours} onChange={(e) => setJours(Number(e.target.value))}>
@@ -95,11 +108,12 @@ export default function TableauDeBord({ session }) {
       </div>
 
       <div className="tuiles">
-        <Tuile titre="Chiffre d’affaires" valeur={formatDA(stats.caCentimes)} />
-        <Tuile titre="Ventes" valeur={stats.nbVentes} />
-        <Tuile titre="Ticket moyen" valeur={formatDA(stats.ticketMoyenCentimes)} />
+        <Tuile titre="Chiffre d’affaires" Icone={Coins} valeur={formatDA(stats.caCentimes)} />
+        <Tuile titre="Ventes" Icone={ShoppingBag} valeur={stats.nbVentes} />
+        <Tuile titre="Ticket moyen" Icone={Receipt} valeur={formatDA(stats.ticketMoyenCentimes)} />
         <Tuile
           titre="Marge"
+          Icone={PiggyBank}
           valeur={formatDA(stats.margeCentimes)}
           detail={`${stats.tauxMarge} % du chiffre d’affaires`}
         />
@@ -122,7 +136,10 @@ export default function TableauDeBord({ session }) {
             <tbody>
               {stats.topPlats.map((p) => (
                 <tr key={p.nom}>
-                  <td>{p.nom}</td>
+                  <td className="avec-vignette">
+                    <img src={imagePlat(p)} alt="" />
+                    {p.nom}
+                  </td>
                   <td>{p.quantite}</td>
                   <td>{formatDA(p.caCentimes)}</td>
                   <td>{formatDA(p.margeCentimes)}</td>
@@ -132,12 +149,15 @@ export default function TableauDeBord({ session }) {
           </table>
         </div>
         <div className="fiche">
-          <h3>Alertes de stock</h3>
+          <h3>
+            <AlertTriangle size={18} className="icone-alerte" /> Alertes de stock
+          </h3>
           {stats.alertes.length === 0 && <p className="sub">Aucune alerte.</p>}
           <ul className="alertes">
             {stats.alertes.map((a) => (
               <li key={a.nom}>
-                <strong>{a.nom}</strong> — {formatQte(a.stock, a.unite)}
+                <strong>{a.nom}</strong>
+                <span className="qte-alerte">{formatQte(a.stock, a.unite)}</span>
                 {a.rupture && <span className="badge danger">Rupture</span>}
                 {a.peremption && <span className="badge alerte">Péremption proche</span>}
               </li>

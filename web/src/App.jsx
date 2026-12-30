@@ -59,21 +59,39 @@ const PAGES = {
   'Tableau de bord': {
     Page: TableauDeBord,
     Icone: LayoutDashboard,
+    court: 'Bilan',
     texte: 'Chiffre d’affaires, marge et plats les plus vendus',
   },
-  Caisse: { Page: Caisse, Icone: ReceiptText, texte: 'Encaisser, imprimer le ticket, clôturer' },
+  Caisse: {
+    Page: Caisse,
+    Icone: ReceiptText,
+    court: 'Caisse',
+    texte: 'Encaisser, imprimer le ticket, clôturer',
+  },
   'Fiches recettes': {
     Page: Recettes,
     Icone: ChefHat,
+    court: 'Recettes',
     texte: 'Ingrédients, coût de revient et prix de chaque plat',
   },
-  Stock: { Page: Stock, Icone: Package, texte: 'Quantités, alertes, pertes et inventaire' },
+  Stock: {
+    Page: Stock,
+    Icone: Package,
+    court: 'Stock',
+    texte: 'Quantités, alertes, pertes et inventaire',
+  },
   'Bons de commande': {
     Page: Commandes,
     Icone: ClipboardList,
+    court: 'Achats',
     texte: 'Commander, valider, réceptionner',
   },
-  Fournisseurs: { Page: Fournisseurs, Icone: Truck, texte: 'Le carnet d’adresses des achats' },
+  Fournisseurs: {
+    Page: Fournisseurs,
+    Icone: Truck,
+    court: 'Fournis.',
+    texte: 'Le carnet d’adresses des achats',
+  },
 };
 
 const COMPTES_DEMO = [
@@ -92,7 +110,7 @@ function Marque() {
         <rect x="2" y="23" width="28" height="3" rx="1.5" fill="currentColor" />
         <circle cx="16" cy="7" r="2.4" fill="var(--safran)" />
       </svg>
-      Le Comptoir
+      <span className="marque-texte">Le Comptoir</span>
     </span>
   );
 }
@@ -267,18 +285,24 @@ function Application({ session, onLogout }) {
             onClick={() => ouvrir(null)}
             aria-current={page === null ? 'page' : undefined}
           >
-            <House size={18} strokeWidth={1.8} /> Accueil
+            <House size={20} strokeWidth={1.8} />
+            <span className="libelle">Accueil</span>
           </button>
           {ECRANS[user.role].map((nom) => {
-            const { Icone } = PAGES[nom];
+            const { Icone, court } = PAGES[nom];
             return (
               <button
                 key={nom}
                 className={page === nom ? 'nav actif' : 'nav'}
                 onClick={() => ouvrir(nom)}
                 aria-current={page === nom ? 'page' : undefined}
+                title={nom}
               >
-                <Icone size={18} strokeWidth={1.8} /> {nom}
+                <Icone size={20} strokeWidth={1.8} />
+                <span className="libelle">
+                  <span className="libelle-court">{court}</span>
+                  <span className="libelle-long">{nom}</span>
+                </span>
               </button>
             );
           })}

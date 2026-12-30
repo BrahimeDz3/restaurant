@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { AlertTriangle, Coins, PiggyBank, Receipt, ShoppingBag } from 'lucide-react';
 import { formatDA, formatQte } from '../format.js';
-import { imagePlat } from '../images.js';
+import { imagePlat, teintePlat } from '../images.js';
 import { Chargement, EtatVide } from '../ui.jsx';
 
 const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
@@ -138,7 +138,7 @@ export default function TableauDeBord({ session }) {
               {stats.topPlats.map((p) => (
                 <tr key={p.nom}>
                   <td className="avec-vignette">
-                    <img src={imagePlat(p)} alt="" />
+                    <img src={imagePlat(p)} alt="" style={{ background: teintePlat(p) }} />
                     {p.nom}
                   </td>
                   <td>{p.quantite}</td>

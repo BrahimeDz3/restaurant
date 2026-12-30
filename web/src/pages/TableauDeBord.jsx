@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { AlertTriangle, Coins, PiggyBank, Receipt, ShoppingBag } from 'lucide-react';
 import { formatDA, formatQte } from '../format.js';
 import { imagePlat } from '../images.js';
+import { Chargement, EtatVide } from '../ui.jsx';
 
 const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const libelleJour = (j) =>
@@ -85,7 +86,7 @@ export default function TableauDeBord({ session }) {
   }, [jours]);
 
   if (erreur) return <p className="error">{erreur}</p>;
-  if (!stats) return <p className="sub">Chargement…</p>;
+  if (!stats) return <Chargement />;
 
   return (
     <section>
@@ -152,7 +153,12 @@ export default function TableauDeBord({ session }) {
           <h3>
             <AlertTriangle size={18} className="icone-alerte" /> Alertes de stock
           </h3>
-          {stats.alertes.length === 0 && <p className="sub">Aucune alerte.</p>}
+          {stats.alertes.length === 0 && (
+            <EtatVide
+              titre="Aucune alerte"
+              texte="Tous les produits sont au-dessus de leur seuil."
+            />
+          )}
           <ul className="alertes">
             {stats.alertes.map((a) => (
               <li key={a.nom}>

@@ -1,20 +1,33 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { Pencil } from 'lucide-react';
+import { ChefHat, Pencil, Plus, Trash2 } from 'lucide-react';
 import { UNITES, enCentimes, formatDA } from '../format.js';
 import { imagePlat } from '../images.js';
+import {
+  Chargement,
+  EntetePage,
+  EtatVide,
+  Filtres,
+  Panneau,
+  Recherche,
+  normaliser,
+  useNotifier,
+} from '../ui.jsx';
 
 const ING_VIDE = { produitId: '', quantite: '', unite: 'g' };
 const PLAT_VIDE = { nom: '', categorie: 'Plats', prix: '', portions: '1' };
 
 export default function Recettes({ session }) {
   const { token } = session;
-  const [plats, setPlats] = useState([]);
+  const notifier = useNotifier();
+  const [plats, setPlats] = useState(null);
+  const [panneau, setPanneau] = useState(false);
+  const [categorie, setCategorie] = useState('Toutes');
+  const [recherche, setRecherche] = useState('');
   const [produits, setProduits] = useState([]);
   const [form, setForm] = useState(PLAT_VIDE);
   const [ingredients, setIngredients] = useState([ING_VIDE]);
   const [enEdition, setEnEdition] = useState(null);
-  const [message, setMessage] = useState('');
   const [erreur, setErreur] = useState('');
 
   async function charger() {
@@ -26,7 +39,8 @@ export default function Recettes({ session }) {
       setPlats(p);
       setProduits(pr);
     } catch (err) {
-      setErreur(err.message);
+      notifier(err.message, 'erreur');
+      setPlats([]);
     }
   }
 
@@ -51,9 +65,14 @@ export default function Recettes({ session }) {
           }))
         : [ING_VIDE],
     );
-    setMessage('');
     setErreur('');
-    document.getElementById('fiche-recette')?.scrollIntoView({ behavior: 'smooth' });
+    setPanneau(true);
+  }
+
+  function nouveau() {
+    annuler();
+    setErreur('');
+    setPanneau(true);
   }
 
   function annuler() {
@@ -68,7 +87,6 @@ export default function Recettes({ session }) {
   async function enregistrer(e) {
     e.preventDefault();
     setErreur('');
-    setMessage('');
     const body = {
       nom: form.nom,
       categorie: form.categorie,
@@ -88,8 +106,9 @@ export default function Recettes({ session }) {
         token,
         body: JSON.stringify(body),
       });
-      setMessage(enEdition ? 'Fiche recette modifiée.' : 'Plat ajouté à la carte.');
+      notifier(enEdition ? `Fiche de ${form.nom} modifiée.` : `${form.nom} ajouté à la carte.`);
       annuler();
+      setPanneau(false);
       charger();
     } catch (err) {
       setErreur(err.message);
@@ -101,16 +120,52 @@ export default function Recettes({ session }) {
     onChange: (e) => setForm({ ...form, [nom]: e.target.value }),
   });
 
+  if (!plats) return <Chargement />;
+
+  const categories = [...new Set(plats.map((p) => p.categorie))];
+  const visibles = plats
+    .filter((p) => categorie === 'Toutes' || p.categorie === categorie)
+    .filter((p) => normaliser(p.nom).includes(normaliser(recherche)));
+
   return (
     <section>
-      <h2>Fiches recettes et carte</h2>
-      <p className="sub">
-        Le coût de revient est calculé avec les derniers prix d’achat ; un plat devient indisponible
-        s’il manque un ingrédient.
-      </p>
+      <EntetePage
+        titre="Fiches recettes et carte"
+        sousTitre="Coût de revient calculé avec les derniers prix d’achat. Un plat devient indisponible s’il manque un ingrédient."
+      >
+        <button onClick={nouveau}>
+          <Plus size={18} /> Nouveau plat
+        </button>
+      </EntetePage>
+
+      {plats.length > 0 && (
+        <div className="barre-outils">
+          <Filtres
+            label="Catégories"
+            valeur={categorie}
+            onChange={setCategorie}
+            options={[
+              ['Toutes', 'Toutes', plats.length],
+              ...categories.map((c) => [c, c, plats.filter((p) => p.categorie === c).length]),
+            ]}
+          />
+          <Recherche valeur={recherche} onChange={setRecherche} placeholder="Rechercher un plat" />
+        </div>
+      )}
+      {plats.length === 0 && (
+        <EtatVide
+          Icone={ChefHat}
+          titre="La carte est vide"
+          texte="Créez un plat et sa fiche recette pour calculer son coût de revient."
+        >
+          <button onClick={nouveau}>
+            <Plus size={18} /> Créer le premier plat
+          </button>
+        </EtatVide>
+      )}
 
       <div className="cartes-plats">
-        {plats.map((p) => {
+        {visibles.map((p) => {
           const taux = p.marge?.tauxMarge ?? null;
           return (
             <article
@@ -165,89 +220,121 @@ export default function Recettes({ session }) {
         })}
       </div>
 
-      <form className="fiche" id="fiche-recette" onSubmit={enregistrer}>
-        <h3>{enEdition ? 'Modifier la fiche recette' : 'Nouveau plat'}</h3>
-        <div className="grille">
+      <Panneau
+        ouvert={panneau}
+        titre={enEdition ? `Fiche recette : ${form.nom}` : 'Nouveau plat'}
+        description="Indiquez les ingrédients d’une recette ; le coût par portion est calculé automatiquement."
+        onClose={() => {
+          setPanneau(false);
+          annuler();
+        }}
+        pied={
+          <>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                setPanneau(false);
+                annuler();
+              }}
+            >
+              Annuler
+            </button>
+            <button type="submit" form="fiche-recette">
+              {enEdition ? 'Enregistrer la fiche' : 'Ajouter à la carte'}
+            </button>
+          </>
+        }
+      >
+        <form id="fiche-recette" className="formulaire" onSubmit={enregistrer}>
           <label>
             Nom
-            <input {...champ('nom')} required minLength={2} />
+            <input {...champ('nom')} required minLength={2} placeholder="Couscous royal" />
           </label>
-          <label>
-            Catégorie
-            <select {...champ('categorie')}>
-              {['Entrées', 'Plats', 'Accompagnements', 'Desserts', 'Boissons'].map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Prix de vente (DA)
-            <input {...champ('prix')} inputMode="decimal" required />
-          </label>
-          <label>
-            Nombre de portions
-            <input {...champ('portions')} inputMode="numeric" />
-          </label>
-        </div>
-        <h3 className="titre-section">Ingrédients</h3>
-        {ingredients.map((ing, i) => (
-          <div className="grille ligne" key={i}>
+          <div className="deux">
             <label>
-              Produit
-              <select
-                value={ing.produitId}
-                onChange={(e) => changerIng(i, 'produitId', e.target.value)}
-              >
-                <option value="">—</option>
-                {produits.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nom} ({UNITES[p.unite]})
-                  </option>
+              Catégorie
+              <select {...champ('categorie')}>
+                {['Entrées', 'Plats', 'Accompagnements', 'Desserts', 'Boissons'].map((c) => (
+                  <option key={c}>{c}</option>
                 ))}
               </select>
             </label>
             <label>
-              Quantité
-              <input
-                value={ing.quantite}
-                onChange={(e) => changerIng(i, 'quantite', e.target.value)}
-                inputMode="decimal"
-              />
-            </label>
-            <label>
-              Unité
-              <select value={ing.unite} onChange={(e) => changerIng(i, 'unite', e.target.value)}>
-                {Object.entries(UNITES).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+              Prix de vente (DA)
+              <input {...champ('prix')} inputMode="decimal" required placeholder="0" />
             </label>
           </div>
-        ))}
-        {erreur && (
-          <p className="error" role="alert">
-            {erreur}
-          </p>
-        )}
-        <div className="actions">
+          <label>
+            Nombre de portions de la recette
+            <input {...champ('portions')} inputMode="numeric" />
+          </label>
+          <h4>Ingrédients</h4>
+          {ingredients.map((ing, i) => (
+            <fieldset className="ligne-bon" key={i}>
+              <legend>Ingrédient {i + 1}</legend>
+              <label>
+                Produit
+                <select
+                  value={ing.produitId}
+                  onChange={(e) => changerIng(i, 'produitId', e.target.value)}
+                >
+                  <option value="">Choisir…</option>
+                  {produits.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nom} ({UNITES[p.unite]})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="deux">
+                <label>
+                  Quantité
+                  <input
+                    value={ing.quantite}
+                    onChange={(e) => changerIng(i, 'quantite', e.target.value)}
+                    inputMode="decimal"
+                  />
+                </label>
+                <label>
+                  Unité
+                  <select
+                    value={ing.unite}
+                    onChange={(e) => changerIng(i, 'unite', e.target.value)}
+                  >
+                    {Object.entries(UNITES).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {ingredients.length > 1 && (
+                <button
+                  type="button"
+                  className="lien-discret"
+                  onClick={() => setIngredients(ingredients.filter((_, j) => j !== i))}
+                >
+                  <Trash2 size={14} /> Retirer
+                </button>
+              )}
+            </fieldset>
+          ))}
           <button
             type="button"
             className="ghost"
             onClick={() => setIngredients([...ingredients, ING_VIDE])}
           >
-            + Ingrédient
+            <Plus size={16} /> Ajouter un ingrédient
           </button>
-          <button type="submit">{enEdition ? 'Enregistrer' : 'Ajouter à la carte'}</button>
-          {enEdition && (
-            <button type="button" className="ghost" onClick={annuler}>
-              Annuler
-            </button>
+          {erreur && (
+            <p className="error" role="alert">
+              {erreur}
+            </p>
           )}
-        </div>
-      </form>
-      {message && <p className="ok">{message}</p>}
+        </form>
+      </Panneau>
     </section>
   );
 }

@@ -1236,3 +1236,541 @@ button.choix.actif {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Composants partagés (ui.jsx) ---------- */
+.entete-page {
+  margin-bottom: 1.25rem;
+}
+.entete-page .sub {
+  margin-bottom: 0;
+  max-width: 62ch;
+}
+.entete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.barre-outils {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+.barre-outils .onglets {
+  margin-bottom: 0;
+}
+.recherche {
+  position: relative;
+  display: block;
+  width: min(100%, 300px);
+  margin-left: auto;
+  color: var(--encre-douce);
+}
+.recherche svg {
+  position: absolute;
+  left: 0.8rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.recherche input {
+  width: 100%;
+  padding-left: 2.4rem;
+  border-radius: 999px;
+}
+.puce .nombre {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--menthe-pale);
+  color: var(--menthe-fonce);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.puce.active .nombre {
+  background: rgb(255 255 255 / 18%);
+  color: #fff;
+}
+button.rouge {
+  background: var(--grenade);
+}
+button.rouge:hover:not(:disabled) {
+  background: #9a2620;
+}
+.etat-vide {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  background: var(--blanc);
+  border: 1px dashed #c6d5ce;
+  border-radius: 16px;
+  margin-bottom: 1.5rem;
+}
+.fiche .etat-vide,
+.panneau .etat-vide {
+  border: 0;
+  padding: 1.5rem 0.5rem;
+}
+.etat-vide strong {
+  font-family: var(--titre);
+  font-size: 1.1rem;
+}
+.etat-vide p {
+  margin: 0 0 0.5rem;
+  max-width: 44ch;
+  color: var(--encre-douce);
+}
+.chargement {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  padding: 4rem 0;
+}
+.chargement span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--menthe);
+  animation: rebond 0.9s infinite ease-in-out;
+}
+.chargement span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.chargement span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes rebond {
+  0%,
+  80%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Panneau latéral et fenêtres */
+body.sans-defilement {
+  overflow: hidden;
+}
+.voile {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(11 58 48 / 45%);
+  animation: apparaitre 0.15s ease;
+}
+.voile.centre {
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+}
+.panneau {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 480px);
+  height: 100%;
+  background: var(--blanc);
+  box-shadow: -20px 0 50px -20px rgb(11 58 48 / 35%);
+  animation: glisser 0.22s ease;
+}
+.panneau > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.5rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--trait);
+}
+.panneau > header h3 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+.panneau > header p {
+  margin: 0.35rem 0 0;
+  color: var(--encre-douce);
+  font-size: 0.92rem;
+}
+.panneau .icone-seule,
+.fenetre .icone-seule {
+  color: var(--encre-douce);
+}
+.panneau .icone-seule:hover:not(:disabled) {
+  background: var(--menthe-pale);
+}
+.panneau-corps {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+.panneau > footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--trait);
+  background: #f9fbfa;
+}
+.total-panneau {
+  margin-right: auto;
+  color: var(--encre-douce);
+}
+.total-panneau strong {
+  display: block;
+  font-family: var(--titre);
+  font-size: 1.35rem;
+  color: var(--encre);
+}
+.fenetre {
+  width: min(100%, 440px);
+  padding: 1.6rem;
+  background: var(--blanc);
+  border-radius: 20px;
+  box-shadow: 0 30px 80px -30px rgb(11 58 48 / 55%);
+  animation: monter 0.2s ease;
+}
+.fenetre h3 {
+  font-size: 1.35rem;
+}
+.fenetre-corps p {
+  margin: 0 0 0.75rem;
+  color: var(--encre-douce);
+}
+.fenetre-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+}
+@keyframes apparaitre {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes glisser {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+@keyframes monter {
+  from {
+    transform: translateY(12px) scale(0.98);
+    opacity: 0;
+  }
+}
+
+/* Formulaires dans les panneaux */
+.formulaire {
+  display: grid;
+  gap: 1rem;
+}
+.formulaire h4 {
+  margin: 0.5rem 0 -0.25rem;
+  font-family: var(--titre);
+  font-size: 1.05rem;
+}
+.deux {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+}
+.aide {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--encre-douce);
+}
+.ligne-bon {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+  background: #f9fbfa;
+}
+.ligne-bon legend {
+  padding: 0 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--encre-douce);
+}
+.ligne-bon .lien-discret {
+  justify-self: start;
+}
+.formulaire > .ghost {
+  justify-self: start;
+}
+.choix-type {
+  display: grid;
+  gap: 0.45rem;
+}
+.choix-type .choix {
+  justify-content: flex-start;
+}
+
+/* Notifications */
+.notifications {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 80;
+  display: grid;
+  gap: 0.5rem;
+  max-width: min(92vw, 380px);
+}
+.notification {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: var(--menthe-nuit);
+  color: #fff;
+  font-weight: 550;
+  font-size: 0.93rem;
+  box-shadow: 0 14px 40px -14px rgb(11 58 48 / 60%);
+  animation: monter 0.2s ease;
+}
+.notification svg {
+  flex: none;
+  color: #7fd6ad;
+}
+.notification.erreur {
+  background: var(--grenade);
+}
+.notification.erreur svg {
+  color: #ffd2cd;
+}
+
+/* Tuiles compactes (stock) */
+.tuiles.compactes {
+  margin-top: 0;
+}
+.tuiles.compactes .tuile-valeur {
+  font-size: 1.55rem;
+}
+.icone.rouge {
+  background: var(--grenade-pale);
+  color: var(--grenade);
+}
+.icone.jaune {
+  background: var(--safran-pale);
+  color: #8a5a00;
+}
+.badge.calme {
+  background: var(--menthe-pale);
+  color: var(--menthe-fonce);
+}
+
+/* Historique d'un produit */
+.historique {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.historique li {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--trait);
+}
+.historique li div {
+  display: grid;
+}
+.historique small {
+  color: var(--encre-douce);
+}
+.pastille {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--menthe-pale);
+  color: var(--menthe);
+}
+.pastille.sortie {
+  background: var(--safran-pale);
+  color: #8a5a00;
+}
+.pastille.perte {
+  background: var(--grenade-pale);
+  color: var(--grenade);
+}
+
+/* Fournisseurs */
+.cartes-fournisseurs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1.1rem;
+}
+.carte-fournisseur {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  border-radius: 16px;
+  box-shadow: var(--ombre);
+}
+.carte-fournisseur-tete {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.carte-fournisseur h3 {
+  margin: 0;
+}
+.avatar.grand {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--menthe-pale);
+  color: var(--menthe);
+  font-size: 1rem;
+}
+.carte-fournisseur ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.93rem;
+}
+.carte-fournisseur li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.carte-fournisseur li svg {
+  flex: none;
+  color: var(--encre-douce);
+}
+.carte-fournisseur a {
+  color: var(--menthe-fonce);
+  font-weight: 600;
+  text-decoration: none;
+}
+.carte-fournisseur a:hover {
+  text-decoration: underline;
+}
+.manquant {
+  color: #93a29c;
+}
+.carte-fournisseur .actions {
+  margin-top: 0.2rem;
+}
+
+/* Caisse : rendu de monnaie et récapitulatifs */
+.monnaie {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0.75rem;
+}
+.a-rendre {
+  display: grid;
+  justify-items: end;
+  padding-bottom: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--encre-douce);
+}
+.a-rendre strong {
+  font-family: var(--titre);
+  font-size: 1.2rem;
+  color: var(--menthe-fonce);
+}
+.a-rendre.manque strong {
+  color: var(--grenade);
+}
+.recap-vente {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  padding: 0.5rem 0;
+  text-align: center;
+}
+.recap-vente .coche {
+  color: #2f9e6f;
+  margin-bottom: 0.4rem;
+}
+.recap-vente p {
+  margin: 0;
+}
+.recap-vente strong {
+  font-family: var(--titre);
+  font-size: 2.2rem;
+  letter-spacing: -0.03em;
+}
+.recap-vente .rendu {
+  margin-top: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: var(--safran-pale);
+  color: #8a5a00;
+  font-weight: 700;
+}
+.recap-cloture {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 0;
+}
+.recap-cloture div {
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: #f6f9f7;
+}
+.recap-cloture dt {
+  font-size: 0.8rem;
+  color: var(--encre-douce);
+}
+.recap-cloture dd {
+  margin: 0;
+  font-family: var(--titre);
+  font-weight: 650;
+  font-size: 1.2rem;
+}
+.recap-cloture .juste {
+  background: var(--menthe-pale);
+}
+.recap-cloture .faux {
+  background: var(--grenade-pale);
+}
+@media (max-width: 640px) {
+  .deux {
+    grid-template-columns: 1fr;
+  }
+  .recherche {
+    width: 100%;
+  }
+  .entete-actions {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voile,
+  .panneau,
+  .fenetre,
+  .notification,
+  .chargement span {
+    animation: none !important;
+  }
+}

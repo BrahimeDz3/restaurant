@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { Banknote, CreditCard, FileText, Minus, Plus, Trash2 } from 'lucide-react';
+import {
+  Banknote,
+  CircleCheckBig,
+  CreditCard,
+  FileText,
+  Lock,
+  Minus,
+  Plus,
+  Printer,
+  Trash2,
+} from 'lucide-react';
 import { enCentimes, formatDA } from '../format.js';
 import { imagePlat } from '../images.js';
+import { EntetePage, Fenetre, useNotifier } from '../ui.jsx';
 
 export default function Caisse({ session }) {
   const { token, user } = session;
@@ -14,8 +25,11 @@ export default function Caisse({ session }) {
   const [remise, setRemise] = useState('');
   const [compte, setCompte] = useState('');
   const [cloture, setCloture] = useState(null);
-  const [message, setMessage] = useState('');
-  const [erreur, setErreur] = useState('');
+  const notifier = useNotifier();
+  const [recu, setRecu] = useState('');
+  const [venteFaite, setVenteFaite] = useState(null);
+  const [fenetreCloture, setFenetreCloture] = useState(false);
+  const [erreurCloture, setErreurCloture] = useState('');
   const [categorie, setCategorie] = useState('Tout');
 
   async function charger() {
@@ -27,7 +41,7 @@ export default function Caisse({ session }) {
       setPlats(p.filter((x) => x.actif));
       setVentes(v);
     } catch (err) {
-      setErreur(err.message);
+      notifier(err.message, 'erreur');
     }
   }
 
@@ -50,8 +64,6 @@ export default function Caisse({ session }) {
   const totalJour = ventes.reduce((s, v) => s + v.totalCentimes, 0);
 
   async function encaisser() {
-    setErreur('');
-    setMessage('');
     try {
       const vente = await api('/api/caisse/ventes', {
         method: 'POST',
@@ -62,26 +74,34 @@ export default function Caisse({ session }) {
           remiseCentimes,
         }),
       });
-      setMessage(`Vente n°${vente.id} encaissée : ${formatDA(vente.totalCentimes)}.`);
+      setVenteFaite({ ...vente, rendu: paiement === 'ESPECES' ? aRendre : null });
       setPanier({});
       setRemise('');
+      setRecu('');
       charger();
     } catch (err) {
-      setErreur(err.message);
+      notifier(err.message, 'erreur');
     }
   }
 
   async function ticket(id) {
+    // L'onglet est ouvert tout de suite (sinon le navigateur le bloque), puis rempli avec le PDF.
+    const onglet = window.open('', '_blank');
     const res = await fetch(`/api/caisse/ventes/${id}/ticket`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) return setErreur('Ticket indisponible');
-    window.open(URL.createObjectURL(await res.blob()), '_blank');
+    if (!res.ok) {
+      onglet?.close();
+      return notifier('Ticket indisponible', 'erreur');
+    }
+    const url = URL.createObjectURL(await res.blob());
+    if (onglet) onglet.location.href = url;
+    else window.location.href = url;
   }
 
   async function cloturer(e) {
     e.preventDefault();
-    setErreur('');
+    setErreurCloture('');
     try {
       const c = await api('/api/caisse/clotures', {
         method: 'POST',
@@ -89,26 +109,38 @@ export default function Caisse({ session }) {
         body: JSON.stringify({ totalCompteCentimes: enCentimes(compte || 0) }),
       });
       setCloture(c);
+      setCompte('');
       charger();
     } catch (err) {
-      setErreur(err.message);
+      setErreurCloture(err.message);
     }
   }
 
   const categories = ['Tout', ...new Set(plats.map((p) => p.categorie))];
   const visibles = plats.filter((p) => categorie === 'Tout' || p.categorie === categorie);
   const nbArticles = lignes.reduce((s, l) => s + l.quantite, 0);
+  const total = Math.max(0, sousTotal - remiseCentimes);
+  const recuCentimes = recu ? enCentimes(recu) : 0;
+  const aRendre = recuCentimes - total;
+  const ecart = compte === '' ? null : enCentimes(compte) - totalJour;
 
   return (
     <section>
-      <div className="entete-page">
-        <div>
-          <h2>Caisse</h2>
-          <p className="sub">
-            Aujourd’hui : {ventes.length} vente(s), {formatDA(totalJour)}
-          </p>
-        </div>
-      </div>
+      <EntetePage
+        titre="Caisse"
+        sousTitre={`Aujourd’hui : ${ventes.length} vente(s), ${formatDA(totalJour)}`}
+      >
+        <button
+          className="ghost"
+          onClick={() => {
+            setCloture(null);
+            setErreurCloture('');
+            setFenetreCloture(true);
+          }}
+        >
+          <Lock size={17} /> Clôturer la journée
+        </button>
+      </EntetePage>
 
       <div className="caisse">
         <div>
@@ -203,6 +235,23 @@ export default function Caisse({ session }) {
               </button>
             ))}
           </div>
+          {paiement === 'ESPECES' && lignes.length > 0 && (
+            <div className="monnaie">
+              <label>
+                Reçu du client (DA)
+                <input
+                  value={recu}
+                  onChange={(e) => setRecu(e.target.value)}
+                  inputMode="decimal"
+                  placeholder="0"
+                />
+              </label>
+              <div className={recu && aRendre < 0 ? 'a-rendre manque' : 'a-rendre'}>
+                <span>{recu && aRendre < 0 ? 'Il manque' : 'À rendre'}</span>
+                <strong>{recu ? formatDA(Math.abs(aRendre)) : '—'}</strong>
+              </div>
+            </div>
+          )}
           {peutRemise && (
             <label>
               Remise accordée par le gérant (DA)
@@ -216,20 +265,17 @@ export default function Caisse({ session }) {
           )}
           <div className="total">
             <span>Total{nbArticles > 0 && <small> ({nbArticles} article(s))</small>}</span>
-            <strong>{formatDA(Math.max(0, sousTotal - remiseCentimes))}</strong>
+            <strong>{formatDA(total)}</strong>
           </div>
-          <button className="large" onClick={encaisser} disabled={lignes.length === 0}>
-            Encaisser
+          <button
+            className="large"
+            onClick={encaisser}
+            disabled={lignes.length === 0 || Boolean(paiement === 'ESPECES' && recu && aRendre < 0)}
+          >
+            Encaisser {lignes.length > 0 && formatDA(total)}
           </button>
         </aside>
       </div>
-
-      {erreur && (
-        <p className="error" role="alert">
-          {erreur}
-        </p>
-      )}
-      {message && <p className="ok">{message}</p>}
 
       <h3 className="titre-section">Ventes du jour</h3>
       <table>
@@ -273,32 +319,100 @@ export default function Caisse({ session }) {
         </tbody>
       </table>
 
-      <form className="fiche cloture" onSubmit={cloturer}>
-        <h3>Clôture de caisse</h3>
-        <p className="sub">
-          Montant attendu : {formatDA(totalJour)}. Après la clôture, plus aucune vente n’est
-          possible aujourd’hui.
-        </p>
-        <label>
-          Montant compté dans la caisse (DA)
-          <input
-            value={compte}
-            onChange={(e) => setCompte(e.target.value)}
-            inputMode="decimal"
-            required
-          />
-        </label>
-        <div className="actions">
-          <button type="submit">Clôturer la journée</button>
-        </div>
-        {cloture && (
-          <p className={cloture.ecartCentimes === 0 ? 'ok' : 'error'}>
-            Caisse clôturée : {cloture.nbVentes} vente(s), attendu{' '}
-            {formatDA(cloture.totalAttenduCentimes)}, compté {formatDA(cloture.totalCompteCentimes)}
-            , écart {formatDA(cloture.ecartCentimes)}.
-          </p>
+      <Fenetre
+        ouvert={!!venteFaite}
+        titre="Vente encaissée"
+        ton="succes"
+        onClose={() => setVenteFaite(null)}
+        actions={
+          <>
+            <button className="ghost" onClick={() => ticket(venteFaite.id)}>
+              <Printer size={17} /> Imprimer le ticket
+            </button>
+            <button onClick={() => setVenteFaite(null)}>Nouvelle commande</button>
+          </>
+        }
+      >
+        {venteFaite && (
+          <div className="recap-vente">
+            <CircleCheckBig size={44} className="coche" aria-hidden="true" />
+            <p>Vente n°{venteFaite.id}</p>
+            <strong>{formatDA(venteFaite.totalCentimes)}</strong>
+            {venteFaite.rendu > 0 && (
+              <p className="rendu">À rendre : {formatDA(venteFaite.rendu)}</p>
+            )}
+          </div>
         )}
-      </form>
+      </Fenetre>
+
+      <Fenetre
+        ouvert={fenetreCloture}
+        titre={cloture ? 'Journée clôturée' : 'Clôturer la journée'}
+        onClose={() => setFenetreCloture(false)}
+        actions={
+          cloture ? (
+            <button onClick={() => setFenetreCloture(false)}>Fermer</button>
+          ) : (
+            <>
+              <button className="ghost" onClick={() => setFenetreCloture(false)}>
+                Annuler
+              </button>
+              <button type="submit" form="form-cloture">
+                <Lock size={16} /> Clôturer
+              </button>
+            </>
+          )
+        }
+      >
+        {cloture ? (
+          <dl className="recap-cloture">
+            <div>
+              <dt>Ventes</dt>
+              <dd>{cloture.nbVentes}</dd>
+            </div>
+            <div>
+              <dt>Attendu</dt>
+              <dd>{formatDA(cloture.totalAttenduCentimes)}</dd>
+            </div>
+            <div>
+              <dt>Compté</dt>
+              <dd>{formatDA(cloture.totalCompteCentimes)}</dd>
+            </div>
+            <div className={cloture.ecartCentimes === 0 ? 'juste' : 'faux'}>
+              <dt>Écart</dt>
+              <dd>{formatDA(cloture.ecartCentimes)}</dd>
+            </div>
+          </dl>
+        ) : (
+          <form id="form-cloture" className="formulaire" onSubmit={cloturer}>
+            <p>
+              Montant attendu dans la caisse : <strong>{formatDA(totalJour)}</strong>. Après la
+              clôture, plus aucune vente n’est possible aujourd’hui.
+            </p>
+            <label>
+              Montant compté dans la caisse (DA)
+              <input
+                value={compte}
+                onChange={(e) => setCompte(e.target.value)}
+                inputMode="decimal"
+                required
+              />
+            </label>
+            {ecart !== null && (
+              <p className={ecart === 0 ? 'ok' : 'error'}>
+                {ecart === 0
+                  ? 'La caisse est juste.'
+                  : `Écart de ${formatDA(ecart)} par rapport au montant attendu.`}
+              </p>
+            )}
+            {erreurCloture && (
+              <p className="error" role="alert">
+                {erreurCloture}
+              </p>
+            )}
+          </form>
+        )}
+      </Fenetre>
     </section>
   );
 }

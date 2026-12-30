@@ -24,3 +24,25 @@ export function imagePlat(plat) {
   if (plat?.categorie === 'Boissons') return '/plats/boisson.webp';
   return '/plats/cloche.webp';
 }
+
+// Teinte douce associée à chaque image : fond des cartes de plats (style « vitrine »).
+const TEINTES = {
+  burger: '#ffe9b8',
+  poulet: '#ffe1d3',
+  pates: '#f6eed6',
+  salade: '#dcf1d2',
+  frites: '#ffd9d2',
+  boisson: '#d5ece5',
+  cloche: '#e6f0eb',
+};
+
+export function teintePlat(plat) {
+  const nom = imagePlat(plat).split('/').pop().replace('.webp', '');
+  return TEINTES[nom] || TEINTES.cloche;
+}
+
+/** Les ingrédients principaux, pour une ligne de description sous le nom du plat. */
+export function descriptionPlat(plat) {
+  const noms = (plat?.ingredients || []).map((i) => i.produit?.nom).filter(Boolean);
+  return noms.slice(0, 3).join(', ');
+}

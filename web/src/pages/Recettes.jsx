@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { ChefHat, Pencil, Plus, Trash2 } from 'lucide-react';
 import { UNITES, enCentimes, formatDA } from '../format.js';
-import { imagePlat } from '../images.js';
+import { imagePlat, teintePlat } from '../images.js';
 import {
   Chargement,
   EntetePage,
@@ -172,7 +172,9 @@ export default function Recettes({ session }) {
               key={p.id}
               className={enEdition === p.id ? 'carte-plat edition' : 'carte-plat'}
             >
-              <img src={imagePlat(p)} alt="" loading="lazy" />
+              <div className="carte-plat-image" style={{ background: teintePlat(p) }}>
+                <img src={imagePlat(p)} alt="" loading="lazy" />
+              </div>
               <div className="carte-plat-corps">
                 <div className="carte-plat-titre">
                   <h3>{p.nom}</h3>

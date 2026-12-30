@@ -12,8 +12,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { enCentimes, formatDA } from '../format.js';
-import { imagePlat } from '../images.js';
-import { EntetePage, Fenetre, useNotifier } from '../ui.jsx';
+import { descriptionPlat, imagePlat, teintePlat } from '../images.js';
+import { Fenetre, useNotifier } from '../ui.jsx';
 
 export default function Caisse({ session }) {
   const { token, user } = session;
@@ -124,200 +124,298 @@ export default function Caisse({ session }) {
   const aRendre = recuCentimes - total;
   const ecart = compte === '' ? null : enCentimes(compte) - totalJour;
 
+  // Billets rapides : le montant juste, puis les montants ronds au-dessus du total
+  const billets = [...new Set([1000, 5000].map((pas) => Math.ceil(total / 100 / pas) * pas))]
+    .filter((v) => v * 100 > total)
+    .slice(0, 2);
+  const premierParCategorie = (c) => plats.find((p) => p.categorie === c);
+  const dernieres = [...ventes]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 3);
+  const heure = new Date().getHours();
+
   return (
-    <section>
-      <EntetePage
-        titre="Caisse"
-        sousTitre={`Aujourd’hui : ${ventes.length} vente(s), ${formatDA(totalJour)}`}
-      >
-        <button
-          className="ghost"
-          onClick={() => {
-            setCloture(null);
-            setErreurCloture('');
-            setFenetreCloture(true);
-          }}
-        >
-          <Lock size={17} /> Clôturer la journée
-        </button>
-      </EntetePage>
+    <section className="vitrine">
+      <div className="vitrine-entete">
+        <div>
+          <p className="sur-titre">
+            {heure < 18 ? 'Bonjour' : 'Bonsoir'} {user.nom.split(' ')[0]},{' '}
+            {heure < 16 ? 'service du midi' : 'service du soir'}
+          </p>
+          <h2>Que sert-on ?</h2>
+        </div>
+        <div className="vitrine-stats">
+          <span className="pastille-stat">
+            <span className="point" /> {ventes.length} vente(s)
+          </span>
+          <span className="pastille-stat sombre">{formatDA(totalJour)} encaissés</span>
+          <button
+            className="ghost"
+            onClick={() => {
+              setCloture(null);
+              setErreurCloture('');
+              setFenetreCloture(true);
+            }}
+          >
+            <Lock size={16} /> Clôturer
+          </button>
+        </div>
+      </div>
 
       <div className="caisse">
         <div>
-          <div className="onglets" role="tablist" aria-label="Catégories">
-            {categories.map((c) => (
-              <button
-                key={c}
-                role="tab"
-                aria-selected={categorie === c}
-                className={categorie === c ? 'puce active' : 'puce'}
-                onClick={() => setCategorie(c)}
-              >
-                {c}
-              </button>
-            ))}
+          <div className="onglets-images" role="tablist" aria-label="Catégories">
+            {categories.map((c) => {
+              const exemple = c === 'Tout' ? null : premierParCategorie(c);
+              return (
+                <button
+                  key={c}
+                  role="tab"
+                  aria-selected={categorie === c}
+                  className={categorie === c ? 'onglet-image actif' : 'onglet-image'}
+                  onClick={() => setCategorie(c)}
+                >
+                  {exemple ? (
+                    <img
+                      src={imagePlat(exemple)}
+                      alt=""
+                      style={{ background: teintePlat(exemple) }}
+                    />
+                  ) : (
+                    <span className="nombre-rond">{plats.length}</span>
+                  )}
+                  {c}
+                </button>
+              );
+            })}
           </div>
-          <div className="carte">
+
+          <div className="vitrine-grille">
             {visibles.map((p) => (
               <button
                 key={p.id}
-                className={panier[p.id] ? 'plat choisi' : 'plat'}
+                className={panier[p.id] ? 'carte-vitrine choisi' : 'carte-vitrine'}
+                style={{ background: p.disponible ? teintePlat(p) : '#f1ece7' }}
                 onClick={() => ajouter(p.id)}
                 disabled={!p.disponible}
               >
-                <span className="plat-image">
-                  <img src={imagePlat(p)} alt="" loading="lazy" />
-                  {panier[p.id] && <span className="compteur">{panier[p.id]}</span>}
-                </span>
-                <strong>{p.nom}</strong>
-                <span className="prix">
-                  {p.disponible ? formatDA(p.prixCentimes) : 'Indisponible : stock insuffisant'}
+                <img src={imagePlat(p)} alt="" loading="lazy" />
+                {panier[p.id] && <span className="compteur">× {panier[p.id]}</span>}
+                <span className="carte-vitrine-bas">
+                  <span>
+                    <strong>{p.nom}</strong>
+                    <small>{p.disponible ? descriptionPlat(p) : 'Stock insuffisant'}</small>
+                  </span>
+                  <span className={p.disponible ? 'prix-pastille' : 'prix-pastille epuise'}>
+                    {p.disponible ? formatDA(p.prixCentimes).replace(',00', '') : 'Épuisé'}
+                  </span>
                 </span>
               </button>
             ))}
           </div>
+
+          {dernieres.length > 0 && (
+            <section className="dernieres-ventes" aria-label="Dernières ventes">
+              <h3>Dernières ventes</h3>
+              <div>
+                {dernieres.map((v) => (
+                  <div key={v.id} className="vente-mini">
+                    <span>
+                      <strong>
+                        N°{v.id},{' '}
+                        {new Date(v.createdAt).toLocaleTimeString('fr-FR', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </strong>
+                      <small>
+                        {v.moyenPaiement === 'CARTE' ? 'Carte' : 'Espèces'},{' '}
+                        {formatDA(v.totalCentimes)}
+                      </small>
+                    </span>
+                    <button className="lien-discret" onClick={() => ticket(v.id)}>
+                      <FileText size={15} /> Ticket
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
-        <aside className="ticket-caisse">
-          <div className="ticket-entete">
-            <h3>Commande</h3>
+        <aside className="ticket-vitrine" aria-label="Commande en cours">
+          <header>
+            <div>
+              <h3>Commande</h3>
+              <p>
+                {nbArticles > 0
+                  ? `${nbArticles} article(s) en cours`
+                  : 'Touchez un plat pour commencer'}
+              </p>
+            </div>
             {lignes.length > 0 && (
-              <button className="lien-discret" onClick={() => setPanier({})}>
+              <button className="lien-clair" onClick={() => setPanier({})}>
                 <Trash2 size={15} /> Vider
               </button>
             )}
-          </div>
-          {lignes.length === 0 && (
-            <p className="vide">Touchez un plat pour l’ajouter à la commande.</p>
-          )}
-          <div className="lignes">
-            {lignes.map((l) => (
-              <div className="ligne-panier" key={l.plat.id}>
-                <img src={imagePlat(l.plat)} alt="" />
-                <span className="nom">
-                  {l.plat.nom}
-                  <small>{formatDA(l.plat.prixCentimes)}</small>
-                </span>
-                <span className="qte">
-                  <button
-                    className="rond"
-                    onClick={() => ajouter(l.plat.id, -1)}
-                    aria-label={`Retirer un ${l.plat.nom}`}
-                  >
-                    <Minus size={14} />
-                  </button>
-                  <span>{l.quantite}</span>
-                  <button
-                    className="rond"
-                    onClick={() => ajouter(l.plat.id)}
-                    aria-label={`Ajouter un ${l.plat.nom}`}
-                  >
-                    <Plus size={14} />
-                  </button>
-                </span>
-              </div>
-            ))}
-          </div>
+          </header>
+          <div className="ticket-corps">
+            {lignes.length === 0 && (
+              <p className="vide">La commande est vide. Choisissez un plat à gauche.</p>
+            )}
+            <div className="lignes">
+              {lignes.map((l) => (
+                <div className="ligne-panier" key={l.plat.id}>
+                  <img src={imagePlat(l.plat)} alt="" style={{ background: teintePlat(l.plat) }} />
+                  <span className="nom">
+                    {l.plat.nom}
+                    <small>
+                      {l.quantite} × {formatDA(l.plat.prixCentimes)}
+                    </small>
+                  </span>
+                  <span className="qte">
+                    <button
+                      className="rond"
+                      onClick={() => ajouter(l.plat.id, -1)}
+                      aria-label={`Retirer un ${l.plat.nom}`}
+                    >
+                      <Minus size={14} />
+                    </button>
+                    <span>{l.quantite}</span>
+                    <button
+                      className="rond plein"
+                      onClick={() => ajouter(l.plat.id)}
+                      aria-label={`Ajouter un ${l.plat.nom}`}
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </div>
 
-          <div className="paiement" role="radiogroup" aria-label="Moyen de paiement">
-            {[
-              ['ESPECES', 'Espèces', Banknote],
-              ['CARTE', 'Carte', CreditCard],
-            ].map(([v, nom, Icone]) => (
-              <button
-                key={v}
-                role="radio"
-                aria-checked={paiement === v}
-                className={paiement === v ? 'choix actif' : 'choix'}
-                onClick={() => setPaiement(v)}
-              >
-                <Icone size={18} /> {nom}
-              </button>
-            ))}
-          </div>
-          {paiement === 'ESPECES' && lignes.length > 0 && (
-            <div className="monnaie">
+            <div className="segment" role="radiogroup" aria-label="Moyen de paiement">
+              {[
+                ['ESPECES', 'Espèces', Banknote],
+                ['CARTE', 'Carte', CreditCard],
+              ].map(([v, nom, Icone]) => (
+                <button
+                  key={v}
+                  role="radio"
+                  aria-checked={paiement === v}
+                  className={paiement === v ? 'actif' : ''}
+                  onClick={() => setPaiement(v)}
+                >
+                  <Icone size={17} /> {nom}
+                </button>
+              ))}
+            </div>
+
+            {paiement === 'ESPECES' && lignes.length > 0 && (
+              <>
+                <div className="billets">
+                  <button
+                    className={recuCentimes === total ? 'billet actif' : 'billet'}
+                    onClick={() => setRecu(String(total / 100))}
+                  >
+                    Montant juste
+                  </button>
+                  {billets.map((b) => (
+                    <button
+                      key={b}
+                      className={recuCentimes === b * 100 ? 'billet actif' : 'billet'}
+                      onClick={() => setRecu(String(b))}
+                    >
+                      {b.toLocaleString('fr-FR')}
+                    </button>
+                  ))}
+                </div>
+                <label>
+                  Autre montant reçu (DA)
+                  <input
+                    value={recu}
+                    onChange={(e) => setRecu(e.target.value)}
+                    inputMode="decimal"
+                    placeholder="0"
+                  />
+                </label>
+                <div className={recu && aRendre < 0 ? 'rendu-bloc manque' : 'rendu-bloc'}>
+                  <span>{recu && aRendre < 0 ? 'Il manque' : 'À rendre au client'}</span>
+                  <strong>{recu ? formatDA(Math.abs(aRendre)) : '—'}</strong>
+                </div>
+              </>
+            )}
+            {peutRemise && (
               <label>
-                Reçu du client (DA)
+                Remise accordée par le gérant (DA)
                 <input
-                  value={recu}
-                  onChange={(e) => setRecu(e.target.value)}
+                  value={remise}
+                  onChange={(e) => setRemise(e.target.value)}
                   inputMode="decimal"
                   placeholder="0"
                 />
               </label>
-              <div className={recu && aRendre < 0 ? 'a-rendre manque' : 'a-rendre'}>
-                <span>{recu && aRendre < 0 ? 'Il manque' : 'À rendre'}</span>
-                <strong>{recu ? formatDA(Math.abs(aRendre)) : '—'}</strong>
-              </div>
+            )}
+            <div className="total">
+              <span>Total</span>
+              <strong>{formatDA(total)}</strong>
             </div>
-          )}
-          {peutRemise && (
-            <label>
-              Remise accordée par le gérant (DA)
-              <input
-                value={remise}
-                onChange={(e) => setRemise(e.target.value)}
-                inputMode="decimal"
-                placeholder="0"
-              />
-            </label>
-          )}
-          <div className="total">
-            <span>Total{nbArticles > 0 && <small> ({nbArticles} article(s))</small>}</span>
-            <strong>{formatDA(total)}</strong>
+            <button
+              className="large encaisser"
+              onClick={encaisser}
+              disabled={
+                lignes.length === 0 || Boolean(paiement === 'ESPECES' && recu && aRendre < 0)
+              }
+            >
+              Encaisser {lignes.length > 0 && formatDA(total)}
+            </button>
           </div>
-          <button
-            className="large"
-            onClick={encaisser}
-            disabled={lignes.length === 0 || Boolean(paiement === 'ESPECES' && recu && aRendre < 0)}
-          >
-            Encaisser {lignes.length > 0 && formatDA(total)}
-          </button>
         </aside>
       </div>
 
-      <h3 className="titre-section">Ventes du jour</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>N°</th>
-            <th>Heure</th>
-            <th>Plats</th>
-            <th>Paiement</th>
-            <th>Total</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {ventes.length === 0 && (
+      <details className="toutes-ventes">
+        <summary>Voir toutes les ventes du jour ({ventes.length})</summary>
+        <table>
+          <thead>
             <tr>
-              <td colSpan={6} className="vide">
-                Aucune vente aujourd’hui pour l’instant.
-              </td>
+              <th>N°</th>
+              <th>Heure</th>
+              <th>Plats</th>
+              <th>Paiement</th>
+              <th>Total</th>
+              <th></th>
             </tr>
-          )}
-          {ventes.map((v) => (
-            <tr key={v.id}>
-              <td>{v.id}</td>
-              <td>
-                {new Date(v.createdAt).toLocaleTimeString('fr-FR', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </td>
-              <td>{v.lignes.map((l) => `${l.quantite} × ${l.plat?.nom}`).join(', ')}</td>
-              <td>{v.moyenPaiement === 'CARTE' ? 'Carte' : 'Espèces'}</td>
-              <td>{formatDA(v.totalCentimes)}</td>
-              <td className="actions">
-                <button className="ghost" onClick={() => ticket(v.id)}>
-                  <FileText size={15} /> Ticket PDF
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {ventes.length === 0 && (
+              <tr>
+                <td colSpan={6} className="vide">
+                  Aucune vente aujourd’hui pour l’instant.
+                </td>
+              </tr>
+            )}
+            {ventes.map((v) => (
+              <tr key={v.id}>
+                <td>{v.id}</td>
+                <td>
+                  {new Date(v.createdAt).toLocaleTimeString('fr-FR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </td>
+                <td>{v.lignes.map((l) => `${l.quantite} × ${l.plat?.nom}`).join(', ')}</td>
+                <td>{v.moyenPaiement === 'CARTE' ? 'Carte' : 'Espèces'}</td>
+                <td>{formatDA(v.totalCentimes)}</td>
+                <td className="actions">
+                  <button className="ghost" onClick={() => ticket(v.id)}>
+                    <FileText size={15} /> Ticket PDF
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
 
       <Fenetre
         ouvert={!!venteFaite}

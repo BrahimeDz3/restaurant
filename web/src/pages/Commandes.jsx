@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { CheckCheck, ClipboardList, PackageCheck, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api.js';
 import { enCentimes, formatDA, formatDate, formatQte } from '../format.js';
+import { Chargement, EntetePage, EtatVide, Filtres, Panneau, useNotifier } from '../ui.jsx';
 
 const LIGNE_VIDE = { produitId: '', quantite: '', prix: '' };
 const STATUTS = { BROUILLON: 'À valider', VALIDE: 'Validé, en attente de livraison', RECU: 'Reçu' };
@@ -13,13 +15,15 @@ const ETAPES = {
 export default function Commandes({ session }) {
   const { token, user } = session;
   const estGerant = ['GERANT', 'ADMIN'].includes(user.role);
-  const [bons, setBons] = useState([]);
+  const notifier = useNotifier();
+  const [bons, setBons] = useState(null);
+  const [panneau, setPanneau] = useState(false);
+  const [filtre, setFiltre] = useState('tous');
   const [fournisseurs, setFournisseurs] = useState([]);
   const [produits, setProduits] = useState([]);
   const [fournisseurId, setFournisseurId] = useState('');
   const [lignes, setLignes] = useState([LIGNE_VIDE]);
   const [recues, setRecues] = useState({});
-  const [message, setMessage] = useState('');
   const [erreur, setErreur] = useState('');
 
   async function charger() {
@@ -33,7 +37,8 @@ export default function Commandes({ session }) {
       setFournisseurs(f);
       setProduits(p);
     } catch (err) {
-      setErreur(err.message);
+      notifier(err.message, 'erreur');
+      setBons([]);
     }
   }
 
@@ -41,16 +46,16 @@ export default function Commandes({ session }) {
     charger();
   }, []);
 
-  async function action(appel, succes) {
+  async function action(appel, succes, dansPanneau = false) {
     setErreur('');
-    setMessage('');
     try {
       await appel();
-      setMessage(succes);
+      notifier(succes);
       charger();
       return true;
     } catch (err) {
-      setErreur(err.message);
+      if (dansPanneau) setErreur(err.message);
+      else notifier(err.message, 'erreur');
       return false;
     }
   }
@@ -77,10 +82,12 @@ export default function Commandes({ session }) {
     const ok = await action(
       () => api('/api/commandes', { method: 'POST', token, body: JSON.stringify(body) }),
       'Bon de commande créé. Il doit être validé par le gérant.',
+      true,
     );
     if (ok) {
       setFournisseurId('');
       setLignes([LIGNE_VIDE]);
+      setPanneau(false);
     }
   }
 
@@ -108,85 +115,154 @@ export default function Commandes({ session }) {
     );
   };
 
+  if (!bons) return <Chargement />;
+
+  const total = lignes.reduce(
+    (t, l) => t + enCentimes(l.prix || 0) * (Number(String(l.quantite).replace(',', '.')) || 0),
+    0,
+  );
+  const compte = (statut) => bons.filter((b) => b.statut === statut).length;
+  const visibles = bons.filter((b) => filtre === 'tous' || b.statut === filtre);
+
   return (
     <section>
-      <h2>Bons de commande</h2>
-      <p className="sub">
-        Un bon passe par trois étapes : brouillon, validation par le gérant, puis réception qui
-        augmente le stock.
-      </p>
+      <EntetePage
+        titre="Bons de commande"
+        sousTitre="Brouillon, validation par le gérant, puis réception qui augmente le stock."
+      >
+        <button onClick={() => setPanneau(true)}>
+          <Plus size={18} /> Nouveau bon
+        </button>
+      </EntetePage>
 
-      <form className="fiche" onSubmit={creer}>
-        <h3>Nouveau bon de commande</h3>
-        <label>
-          Fournisseur
-          <select value={fournisseurId} onChange={(e) => setFournisseurId(e.target.value)} required>
-            <option value="">Choisir…</option>
-            {fournisseurs.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.nom}
-              </option>
-            ))}
-          </select>
-        </label>
-        {lignes.map((l, i) => (
-          <div className="grille ligne" key={i}>
-            <label>
-              Produit
-              <select
-                value={l.produitId}
-                onChange={(e) => changerLigne(i, 'produitId', e.target.value)}
-                required
-              >
-                <option value="">Choisir…</option>
-                {produits.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nom}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Quantité
-              <input
-                value={l.quantite}
-                onChange={(e) => changerLigne(i, 'quantite', e.target.value)}
-                inputMode="decimal"
-                required
-              />
-            </label>
-            <label>
-              Prix par unité (DA)
-              <input
-                value={l.prix}
-                onChange={(e) => changerLigne(i, 'prix', e.target.value)}
-                inputMode="decimal"
-                required
-              />
-            </label>
-          </div>
-        ))}
-        <div className="actions">
+      {bons.length > 0 && (
+        <div className="barre-outils">
+          <Filtres
+            label="Filtrer par statut"
+            valeur={filtre}
+            onChange={setFiltre}
+            options={[
+              ['tous', 'Tous', bons.length],
+              ['BROUILLON', 'À valider', compte('BROUILLON')],
+              ['VALIDE', 'À réceptionner', compte('VALIDE')],
+              ['RECU', 'Reçus', compte('RECU')],
+            ]}
+          />
+        </div>
+      )}
+
+      {bons.length === 0 && (
+        <EtatVide
+          Icone={ClipboardList}
+          titre="Aucun bon de commande"
+          texte="Créez un bon pour commander des produits à un fournisseur."
+        >
+          <button onClick={() => setPanneau(true)}>
+            <Plus size={18} /> Créer le premier bon
+          </button>
+        </EtatVide>
+      )}
+      {bons.length > 0 && visibles.length === 0 && (
+        <EtatVide titre="Aucun bon dans cette catégorie" />
+      )}
+
+      <Panneau
+        ouvert={panneau}
+        titre="Nouveau bon de commande"
+        description="Le prix proposé est le dernier prix d’achat du produit."
+        onClose={() => setPanneau(false)}
+        pied={
+          <>
+            <span className="total-panneau">
+              Total <strong>{formatDA(total)}</strong>
+            </span>
+            <button type="submit" form="form-bon">
+              Créer le bon
+            </button>
+          </>
+        }
+      >
+        <form id="form-bon" className="formulaire" onSubmit={creer}>
+          <label>
+            Fournisseur
+            <select
+              value={fournisseurId}
+              onChange={(e) => setFournisseurId(e.target.value)}
+              required
+            >
+              <option value="">Choisir…</option>
+              {fournisseurs.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.nom}
+                </option>
+              ))}
+            </select>
+          </label>
+          {lignes.map((l, i) => (
+            <fieldset className="ligne-bon" key={i}>
+              <legend>Ligne {i + 1}</legend>
+              <label>
+                Produit
+                <select
+                  value={l.produitId}
+                  onChange={(e) => changerLigne(i, 'produitId', e.target.value)}
+                  required
+                >
+                  <option value="">Choisir…</option>
+                  {produits.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="deux">
+                <label>
+                  Quantité
+                  <input
+                    value={l.quantite}
+                    onChange={(e) => changerLigne(i, 'quantite', e.target.value)}
+                    inputMode="decimal"
+                    required
+                  />
+                </label>
+                <label>
+                  Prix par unité (DA)
+                  <input
+                    value={l.prix}
+                    onChange={(e) => changerLigne(i, 'prix', e.target.value)}
+                    inputMode="decimal"
+                    required
+                  />
+                </label>
+              </div>
+              {lignes.length > 1 && (
+                <button
+                  type="button"
+                  className="lien-discret"
+                  onClick={() => setLignes(lignes.filter((_, j) => j !== i))}
+                >
+                  <Trash2 size={14} /> Retirer la ligne
+                </button>
+              )}
+            </fieldset>
+          ))}
           <button
             type="button"
             className="ghost"
             onClick={() => setLignes([...lignes, LIGNE_VIDE])}
           >
-            + Ajouter une ligne
+            <Plus size={16} /> Ajouter une ligne
           </button>
-          <button type="submit">Créer le bon</button>
-        </div>
-      </form>
+          {erreur && (
+            <p className="error" role="alert">
+              {erreur}
+            </p>
+          )}
+        </form>
+      </Panneau>
 
-      {erreur && (
-        <p className="error" role="alert">
-          {erreur}
-        </p>
-      )}
-      {message && <p className="ok">{message}</p>}
-
-      {bons.length === 0 && <p className="sub">Aucun bon de commande pour l’instant.</p>}
-      {bons.map((bon) => (
+      {visibles.map((bon) => (
         <div className="fiche" key={bon.id}>
           <div className="bon-entete">
             <div>
@@ -251,13 +327,17 @@ export default function Commandes({ session }) {
           </table>
           <div className="actions">
             {bon.statut === 'BROUILLON' && estGerant && (
-              <button onClick={() => valider(bon)}>Valider le bon</button>
+              <button onClick={() => valider(bon)}>
+                <CheckCheck size={17} /> Valider le bon
+              </button>
             )}
             {bon.statut === 'BROUILLON' && !estGerant && (
               <p className="sub">En attente de validation par le gérant.</p>
             )}
             {bon.statut === 'VALIDE' && (
-              <button onClick={() => receptionner(bon)}>Confirmer la réception</button>
+              <button onClick={() => receptionner(bon)}>
+                <PackageCheck size={17} /> Confirmer la réception
+              </button>
             )}
           </div>
         </div>

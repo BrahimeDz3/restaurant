@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from './api.js';
+import { Notifications } from './ui.jsx';
 import Fournisseurs from './pages/Fournisseurs.jsx';
 import Stock from './pages/Stock.jsx';
 import Commandes from './pages/Commandes.jsx';
@@ -325,9 +326,13 @@ function Application({ session, onLogout }) {
 
 export default function App() {
   const [session, setSession] = useState(null);
-  return session ? (
-    <Application session={session} onLogout={() => setSession(null)} />
-  ) : (
-    <Login onLogin={setSession} />
+  return (
+    <Notifications>
+      {session ? (
+        <Application session={session} onLogout={() => setSession(null)} />
+      ) : (
+        <Login onLogin={setSession} />
+      )}
+    </Notifications>
   );
 }

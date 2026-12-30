@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { Banknote, CreditCard, FileText, Minus, Plus, Trash2 } from 'lucide-react';
 import { enCentimes, formatDA } from '../format.js';
+import { imagePlat } from '../images.js';
 
 export default function Caisse({ session }) {
   const { token, user } = session;
@@ -14,6 +16,7 @@ export default function Caisse({ session }) {
   const [cloture, setCloture] = useState(null);
   const [message, setMessage] = useState('');
   const [erreur, setErreur] = useState('');
+  const [categorie, setCategorie] = useState('Tout');
 
   async function charger() {
     try {
@@ -92,72 +95,114 @@ export default function Caisse({ session }) {
     }
   }
 
-  const categories = [...new Set(plats.map((p) => p.categorie))];
+  const categories = ['Tout', ...new Set(plats.map((p) => p.categorie))];
+  const visibles = plats.filter((p) => categorie === 'Tout' || p.categorie === categorie);
+  const nbArticles = lignes.reduce((s, l) => s + l.quantite, 0);
 
   return (
     <section>
-      <h2>Caisse</h2>
-      <p className="sub">
-        Aujourd’hui : {ventes.length} vente(s), {formatDA(totalJour)}
-      </p>
+      <div className="entete-page">
+        <div>
+          <h2>Caisse</h2>
+          <p className="sub">
+            Aujourd’hui : {ventes.length} vente(s), {formatDA(totalJour)}
+          </p>
+        </div>
+      </div>
 
       <div className="caisse">
         <div>
-          {categories.map((c) => (
-            <div key={c}>
-              <h3>{c}</h3>
-              <div className="carte">
-                {plats
-                  .filter((p) => p.categorie === c)
-                  .map((p) => (
-                    <button
-                      key={p.id}
-                      className="plat"
-                      onClick={() => ajouter(p.id)}
-                      disabled={!p.disponible}
-                    >
-                      <strong>{p.nom}</strong>
-                      <span>{p.disponible ? formatDA(p.prixCentimes) : 'Indisponible'}</span>
-                    </button>
-                  ))}
-              </div>
-            </div>
-          ))}
+          <div className="onglets" role="tablist" aria-label="Catégories">
+            {categories.map((c) => (
+              <button
+                key={c}
+                role="tab"
+                aria-selected={categorie === c}
+                className={categorie === c ? 'puce active' : 'puce'}
+                onClick={() => setCategorie(c)}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          <div className="carte">
+            {visibles.map((p) => (
+              <button
+                key={p.id}
+                className={panier[p.id] ? 'plat choisi' : 'plat'}
+                onClick={() => ajouter(p.id)}
+                disabled={!p.disponible}
+              >
+                <span className="plat-image">
+                  <img src={imagePlat(p)} alt="" loading="lazy" />
+                  {panier[p.id] && <span className="compteur">{panier[p.id]}</span>}
+                </span>
+                <strong>{p.nom}</strong>
+                <span className="prix">
+                  {p.disponible ? formatDA(p.prixCentimes) : 'Indisponible : stock insuffisant'}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="fiche ticket-caisse">
-          <h3>Commande</h3>
-          {lignes.length === 0 && <p className="sub">Touchez un plat pour l’ajouter.</p>}
-          {lignes.map((l) => (
-            <div className="ligne-panier" key={l.plat.id}>
-              <span>{l.plat.nom}</span>
-              <span className="qte">
-                <button
-                  className="ghost"
-                  onClick={() => ajouter(l.plat.id, -1)}
-                  aria-label={`Retirer un ${l.plat.nom}`}
-                >
-                  −
-                </button>
-                {l.quantite}
-                <button
-                  className="ghost"
-                  onClick={() => ajouter(l.plat.id)}
-                  aria-label={`Ajouter un ${l.plat.nom}`}
-                >
-                  +
-                </button>
-              </span>
-              <span>{formatDA(l.plat.prixCentimes * l.quantite)}</span>
-            </div>
-          ))}
-          <label>
-            Paiement
-            <select value={paiement} onChange={(e) => setPaiement(e.target.value)}>
-              <option value="ESPECES">Espèces</option>
-              <option value="CARTE">Carte bancaire</option>
-            </select>
-          </label>
+        <aside className="ticket-caisse">
+          <div className="ticket-entete">
+            <h3>Commande</h3>
+            {lignes.length > 0 && (
+              <button className="lien-discret" onClick={() => setPanier({})}>
+                <Trash2 size={15} /> Vider
+              </button>
+            )}
+          </div>
+          {lignes.length === 0 && (
+            <p className="vide">Touchez un plat pour l’ajouter à la commande.</p>
+          )}
+          <div className="lignes">
+            {lignes.map((l) => (
+              <div className="ligne-panier" key={l.plat.id}>
+                <img src={imagePlat(l.plat)} alt="" />
+                <span className="nom">
+                  {l.plat.nom}
+                  <small>{formatDA(l.plat.prixCentimes)}</small>
+                </span>
+                <span className="qte">
+                  <button
+                    className="rond"
+                    onClick={() => ajouter(l.plat.id, -1)}
+                    aria-label={`Retirer un ${l.plat.nom}`}
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span>{l.quantite}</span>
+                  <button
+                    className="rond"
+                    onClick={() => ajouter(l.plat.id)}
+                    aria-label={`Ajouter un ${l.plat.nom}`}
+                  >
+                    <Plus size={14} />
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="paiement" role="radiogroup" aria-label="Moyen de paiement">
+            {[
+              ['ESPECES', 'Espèces', Banknote],
+              ['CARTE', 'Carte', CreditCard],
+            ].map(([v, nom, Icone]) => (
+              <button
+                key={v}
+                role="radio"
+                aria-checked={paiement === v}
+                className={paiement === v ? 'choix actif' : 'choix'}
+                onClick={() => setPaiement(v)}
+              >
+                <Icone size={18} /> {nom}
+              </button>
+            ))}
+          </div>
           {peutRemise && (
             <label>
               Remise accordée par le gérant (DA)
@@ -165,14 +210,18 @@ export default function Caisse({ session }) {
                 value={remise}
                 onChange={(e) => setRemise(e.target.value)}
                 inputMode="decimal"
+                placeholder="0"
               />
             </label>
           )}
-          <p className="total">Total : {formatDA(Math.max(0, sousTotal - remiseCentimes))}</p>
-          <button onClick={encaisser} disabled={lignes.length === 0}>
+          <div className="total">
+            <span>Total{nbArticles > 0 && <small> ({nbArticles} article(s))</small>}</span>
+            <strong>{formatDA(Math.max(0, sousTotal - remiseCentimes))}</strong>
+          </div>
+          <button className="large" onClick={encaisser} disabled={lignes.length === 0}>
             Encaisser
           </button>
-        </div>
+        </aside>
       </div>
 
       {erreur && (
@@ -182,7 +231,7 @@ export default function Caisse({ session }) {
       )}
       {message && <p className="ok">{message}</p>}
 
-      <h3 style={{ marginTop: '1.5rem' }}>Ventes du jour</h3>
+      <h3 className="titre-section">Ventes du jour</h3>
       <table>
         <thead>
           <tr>
@@ -195,6 +244,13 @@ export default function Caisse({ session }) {
           </tr>
         </thead>
         <tbody>
+          {ventes.length === 0 && (
+            <tr>
+              <td colSpan={6} className="vide">
+                Aucune vente aujourd’hui pour l’instant.
+              </td>
+            </tr>
+          )}
           {ventes.map((v) => (
             <tr key={v.id}>
               <td>{v.id}</td>
@@ -209,7 +265,7 @@ export default function Caisse({ session }) {
               <td>{formatDA(v.totalCentimes)}</td>
               <td className="actions">
                 <button className="ghost" onClick={() => ticket(v.id)}>
-                  Ticket PDF
+                  <FileText size={15} /> Ticket PDF
                 </button>
               </td>
             </tr>
@@ -217,7 +273,7 @@ export default function Caisse({ session }) {
         </tbody>
       </table>
 
-      <form className="fiche" onSubmit={cloturer} style={{ marginTop: '1.5rem' }}>
+      <form className="fiche cloture" onSubmit={cloturer}>
         <h3>Clôture de caisse</h3>
         <p className="sub">
           Montant attendu : {formatDA(totalJour)}. Après la clôture, plus aucune vente n’est

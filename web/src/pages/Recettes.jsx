@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { Pencil } from 'lucide-react';
 import { UNITES, enCentimes, formatDA } from '../format.js';
+import { imagePlat } from '../images.js';
 
 const ING_VIDE = { produitId: '', quantite: '', unite: 'g' };
 const PLAT_VIDE = { nom: '', categorie: 'Plats', prix: '', portions: '1' };
@@ -51,6 +53,7 @@ export default function Recettes({ session }) {
     );
     setMessage('');
     setErreur('');
+    document.getElementById('fiche-recette')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   function annuler() {
@@ -106,40 +109,63 @@ export default function Recettes({ session }) {
         s’il manque un ingrédient.
       </p>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Plat</th>
-            <th>Catégorie</th>
-            <th>Prix de vente</th>
-            <th>Coût d’une portion</th>
-            <th>Marge</th>
-            <th>Disponible</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {plats.map((p) => (
-            <tr key={p.id}>
-              <td>{p.nom}</td>
-              <td>{p.categorie}</td>
-              <td>{formatDA(p.prixCentimes)}</td>
-              <td>{p.coutCentimes === null ? 'Unités à revoir' : formatDA(p.coutCentimes)}</td>
-              <td>
-                {p.marge ? `${formatDA(p.marge.margeCentimes)} (${p.marge.tauxMarge} %)` : '—'}
-              </td>
-              <td>{p.disponible ? 'Oui' : <span className="badge danger">Non</span>}</td>
-              <td className="actions">
+      <div className="cartes-plats">
+        {plats.map((p) => {
+          const taux = p.marge?.tauxMarge ?? null;
+          return (
+            <article
+              key={p.id}
+              className={enEdition === p.id ? 'carte-plat edition' : 'carte-plat'}
+            >
+              <img src={imagePlat(p)} alt="" loading="lazy" />
+              <div className="carte-plat-corps">
+                <div className="carte-plat-titre">
+                  <h3>{p.nom}</h3>
+                  {!p.disponible && <span className="badge danger">Indisponible</span>}
+                </div>
+                <p className="categorie">
+                  {p.categorie}, coût calculé pour{' '}
+                  {p.portions > 1 ? `1 portion sur ${p.portions}` : '1 portion'}
+                </p>
+                <dl>
+                  <div>
+                    <dt>Prix</dt>
+                    <dd>{formatDA(p.prixCentimes)}</dd>
+                  </div>
+                  <div>
+                    <dt>Coût</dt>
+                    <dd>
+                      {p.coutCentimes === null ? 'Unités à revoir' : formatDA(p.coutCentimes)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Marge</dt>
+                    <dd>{p.marge ? formatDA(p.marge.margeCentimes) : '—'}</dd>
+                  </div>
+                </dl>
+                {taux !== null && (
+                  <div
+                    className="jauge"
+                    role="meter"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={taux}
+                    aria-label={`Taux de marge ${taux} %`}
+                  >
+                    <span style={{ width: `${Math.max(0, Math.min(100, taux))}%` }} />
+                    <em>{taux} % de marge</em>
+                  </div>
+                )}
                 <button className="ghost" onClick={() => modifier(p)}>
-                  Modifier
+                  <Pencil size={15} /> Modifier la fiche
                 </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </div>
+            </article>
+          );
+        })}
+      </div>
 
-      <form className="fiche" onSubmit={enregistrer} style={{ marginTop: '1.5rem' }}>
+      <form className="fiche" id="fiche-recette" onSubmit={enregistrer}>
         <h3>{enEdition ? 'Modifier la fiche recette' : 'Nouveau plat'}</h3>
         <div className="grille">
           <label>
@@ -163,7 +189,7 @@ export default function Recettes({ session }) {
             <input {...champ('portions')} inputMode="numeric" />
           </label>
         </div>
-        <h3 style={{ marginTop: '1rem' }}>Ingrédients</h3>
+        <h3 className="titre-section">Ingrédients</h3>
         {ingredients.map((ing, i) => (
           <div className="grille ligne" key={i}>
             <label>

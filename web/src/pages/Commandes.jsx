@@ -4,6 +4,11 @@ import { enCentimes, formatDA, formatDate, formatQte } from '../format.js';
 
 const LIGNE_VIDE = { produitId: '', quantite: '', prix: '' };
 const STATUTS = { BROUILLON: 'À valider', VALIDE: 'Validé, en attente de livraison', RECU: 'Reçu' };
+const ETAPES = {
+  BROUILLON: 'Brouillon',
+  VALIDE: 'Validé par le gérant',
+  RECU: 'Reçu, stock mis à jour',
+};
 
 export default function Commandes({ session }) {
   const { token, user } = session;
@@ -106,7 +111,10 @@ export default function Commandes({ session }) {
   return (
     <section>
       <h2>Bons de commande</h2>
-      <p className="sub">Brouillon → validation par le gérant → réception (le stock augmente).</p>
+      <p className="sub">
+        Un bon passe par trois étapes : brouillon, validation par le gérant, puis réception qui
+        augmente le stock.
+      </p>
 
       <form className="fiche" onSubmit={creer}>
         <h3>Nouveau bon de commande</h3>
@@ -180,13 +188,33 @@ export default function Commandes({ session }) {
       {bons.length === 0 && <p className="sub">Aucun bon de commande pour l’instant.</p>}
       {bons.map((bon) => (
         <div className="fiche" key={bon.id}>
-          <h3>
-            Bon n°{bon.id} — {bon.fournisseur?.nom} — {formatDA(bon.totalCentimes)}
-          </h3>
-          <p className="sub">
-            {STATUTS[bon.statut] || bon.statut} · créé le {formatDate(bon.createdAt)}
-            {bon.recuLe ? ` · reçu le ${formatDate(bon.recuLe)}` : ''}
-          </p>
+          <div className="bon-entete">
+            <div>
+              <h3>
+                Bon n°{bon.id}, {bon.fournisseur?.nom}
+              </h3>
+              <p className="sub">
+                Créé le {formatDate(bon.createdAt)}
+                {bon.recuLe ? `, reçu le ${formatDate(bon.recuLe)}` : ''}
+              </p>
+            </div>
+            <strong className="montant">{formatDA(bon.totalCentimes)}</strong>
+          </div>
+          <ol className="etapes" aria-label={`Statut : ${STATUTS[bon.statut] || bon.statut}`}>
+            {['BROUILLON', 'VALIDE', 'RECU'].map((etape, i, liste) => {
+              const actuel = liste.indexOf(bon.statut);
+              return (
+                <li
+                  key={etape}
+                  className={i < actuel ? 'fait' : i === actuel ? 'en-cours' : ''}
+                  aria-current={i === actuel ? 'step' : undefined}
+                >
+                  <span>{i + 1}</span>
+                  {ETAPES[etape]}
+                </li>
+              );
+            })}
+          </ol>
           <table>
             <thead>
               <tr>
